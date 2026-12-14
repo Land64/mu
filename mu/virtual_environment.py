@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 try:
     import win32api
@@ -826,8 +827,14 @@ class VirtualEnvironment(object):
     def ensure_key_modules(self):
         """
         Ensure that the venv interpreter is able to load key modules.
+
+        The import checks run concurrently (each is a subprocess
+        call that releases the GIL while waiting), so startup waits
+        for the slowest import rather than the sum of them all.
+        Results are reported in mode_packages order.
         """
-        for module, *_ in wheels.mode_packages:
+
+        def check(module):
             logger.debug("Verifying import of: %s", module)
             ok, output = self.run_subprocess(
                 self.interpreter,
@@ -835,6 +842,12 @@ class VirtualEnvironment(object):
                 "import %s" % module,
                 shell=True if self._is_windows else False,
             )
+            return module, ok, output
+
+        modules = [module for module, *_ in wheels.mode_packages]
+        with ThreadPoolExecutor(max_workers=len(modules) or 1) as executor:
+            results = list(executor.map(check, modules))
+        for module, ok, output in results:
             if not ok:
                 raise VirtualEnvironmentEnsureError(
                     "Failed to import: %s\n%s" % (module, compact(output))
