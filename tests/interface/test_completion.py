@@ -83,6 +83,7 @@ def test_editor_pane_completion_context_and_stale_results():
     stale = CompletionItem("Stale", "Stale", "class", "m", "", "", "")
     pane._apply_completions(pane._completion_generation - 1, [stale])
     assert pane._completion_items == [item]
+    _cleanup_pane(pane)
 
 
 def test_format_signature_html_bolds_current_param():
@@ -110,6 +111,7 @@ def test_editor_pane_completion_popup_accepts_item():
     pane.accept_completion_item(item)
     assert pane.text() == "Actor"
     assert not pane._completion_popup_visible()
+    _cleanup_pane(pane)
 
 
 def test_pygamezero_snippets_bare_only(tmp_path):
@@ -172,6 +174,7 @@ def test_completion_and_signature_generations_are_separate():
     assert pane._completion_items == [item]
     pane._apply_completions(8, [item])
     assert pane._completion_items == [item]
+    _cleanup_pane(pane)
 
 
 def test_esc_dismissal_sticks_against_pending_result():
@@ -191,6 +194,7 @@ def test_esc_dismissal_sticks_against_pending_result():
     # resurrect the popup.
     pane._apply_completions(pane._completion_generation - 1, [item])
     assert not pane._completion_popup_visible()
+    _cleanup_pane(pane)
 
 
 def test_inside_call_multiline():
@@ -200,6 +204,7 @@ def test_inside_call_multiline():
     pane.setText("print()\n")
     pane.setCursorPosition(0, 7)
     assert pane._inside_call_at_cursor() is False
+    _cleanup_pane(pane)
 
 
 def test_engine_degrades_without_jedi(monkeypatch):
@@ -272,6 +277,131 @@ def test_tab_accepts_completion_enter_inserts_newline():
     QTest.keyClick(pane, Qt.Key_Return)
     assert pane.text().replace("\r\n", "\n") == "screen.\n"
     assert not pane._completion_popup_visible()
+    _cleanup_pane(pane)
+
+
+def _wait_until(condition, timeout=3.0):
+    import time
+
+    from PyQt5.QtWidgets import QApplication
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        QApplication.processEvents()
+        if condition():
+            return True
+        time.sleep(0.02)
+    return condition()
+
+
+def _cleanup_pane(pane):
+    """Destroy an orphan test pane now, not at interpreter shutdown."""
+    from PyQt5.QtWidgets import QApplication
+
+    pane.hide()
+    pane.deleteLater()
+    QApplication.processEvents()
+
+
+def _type_char(pane, char):
+    """Send a synthetic character keypress (no QTest keyboard grab)."""
+    from PyQt5.QtCore import QEvent, Qt
+    from PyQt5.QtGui import QKeyEvent
+
+    key = getattr(Qt, "Key_" + char.upper())
+    pane.keyPressEvent(
+        QKeyEvent(QEvent.KeyPress, key, Qt.NoModifier, char)
+    )
+
+
+def test_first_key_triggers_later_keys_filter_locally():
+    from PyQt5.QtCore import Qt
+
+    calls = []
+
+    def fake_engine(code, path, line, column, mode, venv_root):
+        calls.append(code)
+        return [
+            CompletionItem("math", "math", "module", "m", "", "", ""),
+            CompletionItem("max", "max", "function", "m", "", "", ""),
+            CompletionItem("zebra", "zebra", "class", "m", "", "", ""),
+        ]
+
+    pane = EditorPane(None, "")
+    pane.resize(600, 400)
+    pane.show()
+    pane.setFocus()
+    pane.completion_engine = fake_engine
+    pane._debounce.setInterval(1)
+
+    _type_char(pane, "m")
+    assert _wait_until(lambda: pane._completion_popup_visible())
+    assert len(calls) == 1
+
+    # Subsequent keys filter locally: no new engine call.
+    _type_char(pane, "a")
+    assert _wait_until(
+        lambda: [i.name for i in pane._displayed_completion_items]
+        == ["math", "max"]
+    )
+    _type_char(pane, "x")
+    assert _wait_until(
+        lambda: [i.name for i in pane._displayed_completion_items] == ["max"]
+    )
+    assert len(calls) == 1
+
+    # Backspace widens the local filter again, still no new call.
+    from PyQt5.QtCore import QEvent
+    from PyQt5.QtGui import QKeyEvent
+
+    pane.keyPressEvent(
+        QKeyEvent(QEvent.KeyPress, Qt.Key_Backspace, Qt.NoModifier, "")
+    )
+    assert _wait_until(
+        lambda: [i.name for i in pane._displayed_completion_items]
+        == ["math", "max"]
+    )
+    assert len(calls) == 1
+    pane.hide_completions()
+    from PyQt5.QtCore import QThreadPool
+
+    assert QThreadPool.globalInstance().waitForDone(2000)
+
+
+def test_no_retrigger_same_word_after_dismiss():
+    import time
+
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtTest import QTest
+
+    calls = []
+
+    def fake_engine(code, path, line, column, mode, venv_root):
+        calls.append(code)
+        return [CompletionItem("fill", "fill", "function", "m", "", "", "")]
+
+    pane = EditorPane(None, "screen.")
+    pane.resize(600, 400)
+    pane.show()
+    pane.setFocus()
+    pane.setCursorPosition(0, 7)
+    pane.completion_engine = fake_engine
+    pane._debounce.setInterval(1)
+    item = CompletionItem("fill", "fill", "function", "m", "", "", "")
+    pane.show_completions([item])
+    assert pane._completion_popup_visible()
+    QTest.keyClick(pane, Qt.Key_Escape)
+    assert not pane._completion_popup_visible()
+
+    # Typing more of the same word must not resurrect the popup.
+    _type_char(pane, "f")
+    time.sleep(0.3)
+    from PyQt5.QtWidgets import QApplication
+
+    QApplication.processEvents()
+    assert not pane._completion_popup_visible()
+    assert calls == []
+    _cleanup_pane(pane)
 
 
 def test_format_signature_html_escapes_params():
