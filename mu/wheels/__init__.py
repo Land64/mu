@@ -42,8 +42,6 @@ mode_packages = [
     # Mu release 1.2.1 pin the max version here
     # https://github.com/mu-editor/mu/issues/2423
     ("pgzero", ("pgzero>=1.2.1", "pygame<2.1.3")),
-    # Lock Werkzeug to < 3.0.0: import flask fails, otherwise.
-    ("flask", ("flask==2.0.3", "Werkzeug<3.0.0")),
     # The version of ipykernel here should match to the version used by
     # qtconsole at the version specified in setup.py
     # FIXME: ipykernel max ver added for macOS 10.13 compatibility, min taken
@@ -182,7 +180,7 @@ def zip_wheels(zip_filepath, dirpath, logger=logger):
 def download(zip_filepath=ZIP_FILEPATH, logger=logger, os_old_compat=False):
     """Download from PyPI, convert to wheels, and zip up
 
-    To make all the libraries available for Mu modes (eg pygame zero, Flask etc.)
+    To make all the libraries available for Mu modes (eg pygame zero etc.)
     we `pip download` them to a temporary location and then pack them into a
     zip file which is tagged with the current Mu version number
 

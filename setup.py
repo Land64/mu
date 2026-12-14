@@ -49,11 +49,6 @@ install_requires = [
     # a workaround we need to manually specify it here.
     "ipython_genutils>=0.2.0",
     "qtconsole==4.7.7",
-    #
-    # adafruit-board-toolkit is used to find serial ports and help identify
-    # CircuitPython boards in the CircuitPython mode.
-    "adafruit-board-toolkit~=1.1",
-    "pyserial~=3.5",
     "nudatus>=0.0.3",
     # `flake8` is actually a testing/packaging dependency that, among other
     # packages, brings in `pycodestyle` and `pyflakes` which are runtime
@@ -74,8 +69,6 @@ install_requires = [
     # Needed for packaging
     #
     "wheel",
-    # Needed to deploy from web mode
-    "requests>=2.0.0",
     #
     # Needed to resolve an issue with paths in the user virtual environment
     #

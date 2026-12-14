@@ -958,7 +958,7 @@ class VirtualEnvironment(object):
         Install all packages needed for non-core activity.
 
         Each mode needs one or more packages to be able to run: pygame zero
-        mode needs pgzero and its dependencies; web mode needs Flask and so on.
+        mode needs pgzero and its dependencies, for example.
         We intend to ship with all the necessary wheels for those packages so
         no network access is needed. But if the wheels aren't found, because
         we're not running from an installer, then just pip install in the
