@@ -36,6 +36,16 @@ _PGZERO_PREAMBLE = "from mu_pgzero_globals import *\n"
 
 _IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
+# Pygame Zero lifecycle function templates offered as completions
+# when typing a bare identifier (not after a dot).
+_PGZERO_SNIPPETS = (
+    ("draw", "def draw():\n    "),
+    ("update", "def update(dt):\n    "),
+    ("on_key_down", "def on_key_down(key):\n    "),
+    ("on_mouse_down", "def on_mouse_down(pos, button):\n    "),
+    ("on_mouse_move", "def on_mouse_move(pos):\n    "),
+)
+
 
 class CompletionItem(NamedTuple):
     """One completion candidate, with the detail the popup shows."""
@@ -153,6 +163,31 @@ def get_completions(code, path, line, column, mode, venv_root=None):
                 signature=_completion_signature(completion),
             )
         )
+    if mode == "pygamezero":
+        lines = code.splitlines()
+        line_text = lines[line - 1] if 1 <= line <= len(lines) else ""
+        before_cursor = line_text[:column]
+        match = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", before_cursor)
+        if match:
+            prefix = match.group(0)
+            preceded_by_dot = (
+                match.start() > 0 and before_cursor[match.start() - 1] == "."
+            )
+            if prefix and not preceded_by_dot:
+                for name, template in _PGZERO_SNIPPETS:
+                    if name.startswith(prefix) and name not in seen:
+                        seen.add(name)
+                        items.append(
+                            CompletionItem(
+                                name=name,
+                                insert_text=template,
+                                kind="snippet",
+                                module_name="",
+                                description="",
+                                docstring="",
+                                signature="",
+                            )
+                        )
     return items
 
 

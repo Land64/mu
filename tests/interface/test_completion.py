@@ -110,6 +110,19 @@ def test_editor_pane_completion_popup_accepts_item():
     assert not pane._completion_popup_visible()
 
 
+def test_pygamezero_snippets_bare_only(tmp_path):
+    items = get_completions(
+        "def dr", str(tmp_path / "g.py"), 1, 6, "pygamezero"
+    )
+    snippets = [i for i in items if i.kind == "snippet"]
+    draw = [i for i in snippets if i.name == "draw"]
+    assert draw and draw[0].insert_text == "def draw():\n    "
+    items = get_completions(
+        "screen.dr", str(tmp_path / "g.py"), 1, 9, "pygamezero"
+    )
+    assert not any(i.kind == "snippet" for i in items)
+
+
 def test_format_signature_html_escapes_params():
     info = SignatureInfo("f", "f(x<1, y)", ("x<1", "y"), 0, "")
     out = format_signature_html(info)

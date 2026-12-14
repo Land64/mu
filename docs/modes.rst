@@ -89,6 +89,20 @@ discover where there may be bugs.
 Once the code has finished the debug mode transitions back to standard
 Python mode.
 
+Autocomplete and Signature Help
+-------------------------------
+
+In both Python and Pygame Zero modes, Mu offers Jedi-powered autocomplete
+while you type: suggestions appear after ``.`` and as you type identifiers
+(force them at any time with Ctrl+Space), showing each item's kind,
+signature and documentation. Typing inside a call shows signature help
+with the current parameter highlighted. In Pygame Zero mode the injected
+globals (``Actor``, ``screen``, ``keyboard``, ``clock``, ``images``,
+``sounds``, ``music``, ``animate`` …) are understood too, so your own
+objects complete properly — ``alien = Actor(...)`` followed by
+``alien.`` suggests Actor members — and lifecycle templates such as
+``def draw():`` are offered as snippets.
+
 Create a New Mode
 =================
 

@@ -8,7 +8,9 @@ This fork of Mu is stripped down to two modes: standard Python 3 and
 Pygame Zero. The Adafruit/CircuitPython, BBC micro:bit, ESP, web, PyBoard,
 Lego, Pico and Snek modes — and everything only they used, including their
 tests and resources — have been removed. The visual debugger remains
-available from Python mode.
+available from Python mode. Editor autocomplete and signature help are now
+powered by Jedi (with a stub for Pygame Zero's injected globals), replacing
+the old static API lists.
 
 1.2.2
 =====

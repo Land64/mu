@@ -49,6 +49,8 @@ install_requires = [
     # a workaround we need to manually specify it here.
     "ipython_genutils>=0.2.0",
     "qtconsole==4.7.7",
+    # Jedi powers autocomplete/signature help (mu.interface.completion).
+    "jedi==0.19.2",
     "nudatus>=0.0.3",
     # `flake8` is actually a testing/packaging dependency that, among other
     # packages, brings in `pycodestyle` and `pyflakes` which are runtime
