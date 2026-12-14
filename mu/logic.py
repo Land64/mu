@@ -54,19 +54,6 @@ STYLE_REGEX = re.compile(r".*:(\d+):(\d+):\s+(.*)")
 FLAKE_REGEX = re.compile(r".*:(\d+):(\d+):?\s+(.*)")
 # Regex to match undefined name errors for given builtins
 BUILTINS_REGEX = r"^undefined name '({})'"
-# Regex to match false positive flake errors if microbit.* is expanded.
-EXPAND_FALSE_POSITIVE = re.compile(
-    r"^.*'microbit\.(\w+)' imported but unused$"
-)
-# The text to which "from microbit import \*" should be expanded.
-EXPANDED_IMPORT = (
-    "from microbit import pin15, pin2, pin0, pin1, "
-    " pin3, pin6, pin4, i2c, pin5, pin7, pin8, Image, "
-    "pin9, pin14, pin16, reset, pin19, temperature, "
-    "sleep, pin20, button_a, button_b, running_time, "
-    "accelerometer, display, uart, spi, panic, pin13, "
-    "pin12, pin11, pin10, compass"
-)
 # Default images to copy over for use in PyGameZero demo apps.
 DEFAULT_IMAGES = [
     "alien.png",
@@ -389,22 +376,12 @@ def check_flake(filename, code, builtins=None):
     If a list symbols is passed in as "builtins" these are assumed to be
     additional builtins available when run by Mu.
     """
-    import_all = "from microbit import *" in code
-    if import_all:
-        # Massage code so "from microbit import *" is expanded so the symbols
-        # are known to flake.
-        code = code.replace("from microbit import *", EXPANDED_IMPORT)
     reporter = MuFlakeCodeReporter()
     check(code, filename, reporter)
     if builtins:
         builtins_regex = re.compile(BUILTINS_REGEX.format("|".join(builtins)))
     feedback = {}
     for log in reporter.log:
-        if import_all:
-            # Guard to stop unwanted "microbit.* imported but unused" messages.
-            message = log["message"]
-            if EXPAND_FALSE_POSITIVE.match(message):
-                continue
         if builtins:
             if builtins_regex.match(log["message"]):
                 continue
@@ -793,11 +770,6 @@ class Editor(QObject):
         self.python_extensions = [".py", ".pyw"]
         self.modes = {}
         self.envars = {}  # See restore session and show_admin
-        self.minify = False
-        self.pa_username = ""
-        self.pa_token = ""
-        self.pa_instance = "www"
-        self.microbit_runtime = ""
         self.user_locale = ""  # user defined language locale
         self.connected_devices = DeviceList(self.modes, parent=self)
         self.current_device = None
@@ -930,25 +902,6 @@ class Editor(QObject):
             logger.info(
                 "User defined environment variables: " "{}".format(self.envars)
             )
-        if "minify" in old_session:
-            self.minify = old_session["minify"]
-            logger.info(
-                "Minify scripts on micro:bit? " "{}".format(self.minify)
-            )
-        if "microbit_runtime" in old_session:
-            self.microbit_runtime = old_session["microbit_runtime"]
-            if self.microbit_runtime:
-                logger.info(
-                    "Custom micro:bit runtime path: "
-                    "{}".format(self.microbit_runtime)
-                )
-                if not os.path.isfile(self.microbit_runtime):
-                    self.microbit_runtime = ""
-                    logger.warning(
-                        "The specified micro:bit runtime "
-                        "does not exist. Using default "
-                        "runtime instead."
-                    )
         if "zoom_level" in old_session:
             self._view.zoom_position = old_session["zoom_level"]
             self._view.set_zoom()
@@ -956,12 +909,6 @@ class Editor(QObject):
         if "venv_path" in old_session:
             venv.relocate(old_session["venv_path"])
             venv.ensure()
-
-        python_anywhere = old_session.get("python_anywhere")
-        if python_anywhere:
-            self.pa_username = python_anywhere["username"]
-            self.pa_token = python_anywhere["token"]
-            self.pa_instance = python_anywhere["instance"]
 
         if "locale" in old_session:
             self.user_locale = old_session["locale"].strip()
@@ -1422,19 +1369,12 @@ class Editor(QObject):
             "mode": self.mode,
             "paths": paths,
             "envars": self.envars,
-            "minify": self.minify,
-            "microbit_runtime": self.microbit_runtime,
             "zoom_level": self._view.zoom_position,
             "window": {
                 "x": self._view.x(),
                 "y": self._view.y(),
                 "w": self._view.width(),
                 "h": self._view.height(),
-            },
-            "python_anywhere": {
-                "username": self.pa_username,
-                "token": self.pa_token,
-                "instance": self.pa_instance,
             },
             "locale": self.user_locale,
         }
@@ -1457,12 +1397,7 @@ class Editor(QObject):
         )
         settings = {
             "envars": envars,
-            "minify": self.minify,
-            "microbit_runtime": self.microbit_runtime,
             "locale": self.user_locale,
-            "pa_username": self.pa_username,
-            "pa_token": self.pa_token,
-            "pa_instance": self.pa_instance,
         }
         baseline_packages, user_packages = venv.installed_packages()
         packages = user_packages
@@ -1477,21 +1412,6 @@ class Editor(QObject):
         if new_settings:
             if "envars" in new_settings:
                 self.envars = extract_envars(new_settings["envars"])
-            if "minify" in new_settings:
-                self.minify = new_settings["minify"]
-            if "microbit_runtime" in new_settings:
-                runtime = new_settings["microbit_runtime"].strip()
-                if runtime and not os.path.isfile(runtime):
-                    self.microbit_runtime = ""
-                    message = _("Could not find MicroPython runtime.")
-                    information = _(
-                        "The micro:bit runtime you specified "
-                        "('{}') does not exist. "
-                        "Please try again."
-                    ).format(runtime)
-                    self._view.show_message(message, information)
-                else:
-                    self.microbit_runtime = runtime
             if "packages" in new_settings:
                 new_packages = [
                     p
@@ -1500,12 +1420,6 @@ class Editor(QObject):
                 ]
                 old_packages = [p.lower() for p in user_packages]
                 self.sync_package_state(old_packages, new_packages)
-            if "pa_username" in new_settings:
-                self.pa_username = new_settings["pa_username"].strip()
-            if "pa_token" in new_settings:
-                self.pa_token = new_settings["pa_token"].strip()
-            if "pa_instance" in new_settings:
-                self.pa_instance = new_settings["pa_instance"].strip()
             if "locale" in new_settings:
                 self.user_locale = new_settings["locale"]
             # Ensure mode UI is updated given settings.

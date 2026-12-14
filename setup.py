@@ -125,7 +125,6 @@ setup(
     license=about["__license__"],
     packages=[
         "mu",
-        "mu.contrib",
         "mu.resources",
         "mu.modes",
         "mu.debugger",

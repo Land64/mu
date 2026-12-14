@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import sys
 import logging
 import os.path
-from PyQt5.QtCore import QSize, Qt, pyqtSignal, QTimer, QThread
+from PyQt5.QtCore import QSize, Qt, pyqtSignal, QTimer
 from PyQt5.QtWidgets import (
     QToolBar,
     QAction,
@@ -38,7 +38,6 @@ from PyQt5.QtWidgets import (
     QTabBar,
     QPushButton,
     QHBoxLayout,
-    QProgressDialog,
 )
 from PyQt5.QtGui import QKeySequence, QStandardItemModel, QCursor
 from mu import __version__
@@ -61,14 +60,10 @@ from mu.interface.panes import (
     DebugInspectorItem,
     PythonProcessPane,
     JupyterREPLPane,
-    MicroPythonREPLPane,
-    FileSystemPane,
     PlotterPane,
-    SnekREPLPane,
 )
 from mu.interface.editor import EditorPane
 from mu.interface.widgets import DeviceSelector
-from mu.interface.workers import PythonAnywhereWorker
 from mu.resources import load_icon, load_pixmap
 
 
@@ -443,22 +438,6 @@ class Window(QMainWindow):
         logger.debug("Getting save path: {}".format(path))
         return path
 
-    def get_microbit_path(self, folder):
-        """
-        Displays a dialog for locating the location of the BBC micro:bit in the
-        host computer's filesystem. Returns the selected path. Defaults to
-        start in the referenced folder.
-        """
-        path = QFileDialog.getExistingDirectory(
-            self.widget,
-            "Locate BBC micro:bit",
-            folder if self.previous_folder is None else self.previous_folder,
-            QFileDialog.ShowDirsOnly,
-        )
-        self.previous_folder = os.path.dirname(path)
-        logger.debug("Getting micro:bit path: {}".format(path))
-        return path
-
     def add_tab(self, path, text, api, newline):
         """
         Adds a tab with the referenced path and text to the editor.
@@ -603,68 +582,6 @@ class Window(QMainWindow):
         Called when either a running script or the REPL write to STDOUT.
         """
         self.data_received.emit(data)
-
-    def add_filesystem(self, home, file_manager, board_name="board"):
-        """
-        Adds the file system pane to the application.
-        """
-        self.fs_pane = FileSystemPane(home)
-
-        @self.fs_pane.open_file.connect
-        def on_open_file(file):
-            # Bubble the signal up
-            self.open_file.emit(file)
-
-        self.fs = QDockWidget(_("Filesystem on ") + board_name)
-        self.fs.setWidget(self.fs_pane)
-        self.fs.setFeatures(QDockWidget.DockWidgetMovable)
-        self.fs.setAllowedAreas(Qt.BottomDockWidgetArea)
-        self.addDockWidget(Qt.BottomDockWidgetArea, self.fs)
-        self.fs_pane.setFocus()
-        file_manager.on_list_files.connect(self.fs_pane.on_ls)
-        self.fs_pane.list_files.connect(file_manager.ls)
-        self.fs_pane.microbit_fs.put.connect(file_manager.put)
-        self.fs_pane.microbit_fs.delete.connect(file_manager.delete)
-        self.fs_pane.microbit_fs.list_files.connect(file_manager.ls)
-        self.fs_pane.local_fs.get.connect(file_manager.get)
-        self.fs_pane.local_fs.put.connect(file_manager.put)
-        self.fs_pane.local_fs.list_files.connect(file_manager.ls)
-        file_manager.on_put_file.connect(self.fs_pane.microbit_fs.on_put)
-        file_manager.on_delete_file.connect(self.fs_pane.microbit_fs.on_delete)
-        file_manager.on_get_file.connect(self.fs_pane.local_fs.on_get)
-        file_manager.on_list_fail.connect(self.fs_pane.on_ls_fail)
-        file_manager.on_put_fail.connect(self.fs_pane.on_put_fail)
-        file_manager.on_delete_fail.connect(self.fs_pane.on_delete_fail)
-        file_manager.on_get_fail.connect(self.fs_pane.on_get_fail)
-        self.connect_zoom(self.fs_pane)
-        return self.fs_pane
-
-    def add_micropython_repl(self, name, connection):
-        """
-        Adds a MicroPython based REPL pane to the application.
-        """
-        repl_pane = MicroPythonREPLPane(connection)
-        connection.data_received.connect(repl_pane.process_tty_data)
-        self.add_repl(repl_pane, name)
-
-    def add_snek_repl(
-        self, name, connection, force_interrupt=True, wait_input=False
-    ):
-        """
-        Adds a Snek based REPL pane to the application.
-        """
-        repl_pane = SnekREPLPane(connection)
-        connection.data_received.connect(repl_pane.process_bytes)
-        self.add_repl(repl_pane, name)
-
-    def add_micropython_plotter(self, name, connection, data_flood_handler):
-        """
-        Adds a plotter that reads data from a serial connection.
-        """
-        plotter_pane = PlotterPane()
-        connection.data_received.connect(plotter_pane.process_tty_data)
-        plotter_pane.data_flood.connect(data_flood_handler)
-        self.add_plotter(plotter_pane, name)
 
     def add_python3_plotter(self, mode):
         """
@@ -902,16 +819,6 @@ class Window(QMainWindow):
                 self.debug_inspector.expand(
                     self.debug_model.indexFromItem(item_to_expand)
                 )
-
-    def remove_filesystem(self):
-        """
-        Removes the file system pane from the application.
-        """
-        if hasattr(self, "fs") and self.fs:
-            self.fs_pane = None
-            self.fs.setParent(None)
-            self.fs.deleteLater()
-            self.fs = None
 
     def remove_repl(self):
         """
@@ -1364,78 +1271,6 @@ class Window(QMainWindow):
         Hides the device selector in the status bar
         """
         self.status_bar.device_selector.setHidden(True)
-
-    def upload_to_python_anywhere(
-        self, instance, username, token, app_name, files
-    ):
-        """
-        Show a progress dialog as the files are uploaded to PythonAnywhere.
-        """
-        self.progress = QProgressDialog(
-            _(
-                "Uploading to PythonAnywhere.\n\nThis may take some time "
-                "and pause at the end (as the website is started)."
-            ),
-            None,
-            0,
-            len(files),
-            self,
-        )
-        self.progress.setModal(True)
-        self.progress.setAutoClose(True)
-        self.progress.show()
-        self.upload_thread = QThread()
-        self.worker = PythonAnywhereWorker(
-            instance, username, token, files, app_name, self.progress
-        )
-        self.worker.moveToThread(self.upload_thread)
-        self.upload_thread.started.connect(self.worker.run)
-        self.worker.finished.connect(self.upload_thread.quit)
-        self.worker.finished.connect(self.worker.deleteLater)
-        self.worker.finished.connect(self.handle_python_anywhere_complete)
-        self.upload_thread.finished.connect(self.upload_thread.deleteLater)
-        self.worker.error.connect(self.handle_python_anywhere_error)
-        self.worker.error.connect(self.upload_thread.quit)
-        self.worker.error.connect(self.worker.deleteLater)
-        self.upload_thread.start()
-
-    def handle_python_anywhere_complete(self, domain):
-        """
-        Displays a confirmation that all the API calls completed OK and
-        provides a link to the user's website.
-        """
-        message = _(
-            "<p>Your website was successfully deployed.</p>"
-            "<p>You can see it here:</p>"
-            "<a href='https://{domain}'>https://{domain}</a>"
-        ).format(domain=domain)
-        self.show_message(
-            message,
-            icon="Information",
-        )
-
-    def handle_python_anywhere_error(self, error_message):
-        """
-        Display a friendly message to indicate a problem was encountered when
-        uploading to PythonAnywhere.
-        """
-        self.progress.cancel()
-        message = (
-            _("There was a problem deploying to PythonAnywhere:<br/><br/>")
-            + "<strong>"
-            + error_message
-            + "</strong>"
-        )
-        self.show_message(
-            message,
-            _(
-                "Please check your PythonAnywhere settings or connection "
-                "and ensure you're using a recent version of Mu.<br/><br/>"
-                "Alternatively, "
-                "<a href='https://github.com/mu-editor/mu/issues/new/choose'>"
-                "submit a bug report</a>."
-            ),
-        )
 
 
 class StatusBar(QStatusBar):

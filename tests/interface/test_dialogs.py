@@ -12,12 +12,9 @@ from unittest import mock
 from mu import virtual_environment
 from mu.modes import (
     PythonMode,
-    CircuitPythonMode,
-    MicrobitMode,
     DebugMode,
-    ESPMode,
+    PyGameZeroMode,
 )
-from PyQt5.QtCore import QProcess
 
 
 def test_ModeItem_init():
@@ -57,8 +54,7 @@ def test_ModeSelector_setup():
     view = mock.MagicMock()
     modes = {
         "python": PythonMode(editor, view),
-        "circuitpython": CircuitPythonMode(editor, view),
-        "microbit": MicrobitMode(editor, view),
+        "pygamezero": PyGameZeroMode(editor, view),
         "debugger": DebugMode(editor, view),
     }
     current_mode = "python"
@@ -70,7 +66,7 @@ def test_ModeSelector_setup():
                 ms.setLayout = mock.MagicMock()
                 ms.setup(modes, current_mode)
                 assert ms.setLayout.call_count == 1
-    assert mock_item.call_count == 3
+    assert mock_item.call_count == 2
 
 
 def test_ModeSelector_select_and_accept():
@@ -123,298 +119,6 @@ def test_EnvironmentVariablesWidget_setup():
     evw.setup(envars)
     assert evw.text_area.toPlainText() == envars
     assert not evw.text_area.isReadOnly()
-
-
-def test_MicrobitSettingsWidget_setup():
-    """
-    Ensure the widget for editing settings related to the BBC microbit
-    displays the referenced settings data in the expected way.
-    """
-    minify = True
-    custom_runtime_path = "/foo/bar"
-    mbsw = mu.interface.dialogs.MicrobitSettingsWidget()
-    mbsw.setup(minify, custom_runtime_path)
-    assert mbsw.minify.isChecked()
-    assert mbsw.runtime_path.text() == "/foo/bar"
-
-
-def test_PackagesWidget_setup():
-    """
-    Ensure the widget for editing settings related to third party packages
-    displays the referenced data in the expected way.
-    """
-    packages = "foo\nbar\nbaz"
-    pw = mu.interface.dialogs.PackagesWidget()
-    pw.setup(packages)
-    assert pw.text_area.toPlainText() == packages
-
-
-def test_PythonAnywhereWidget_setup():
-    """
-    Ensure the widget for editing PythonAnywhere settings displays the
-    referenced data in the expected way.
-    """
-    instance = "eu"
-    username = "test_user"
-    token = "test_token"
-    paw = mu.interface.dialogs.PythonAnywhereWidget()
-    paw.setup(username, token, instance)
-    assert paw.username_text.text() == username
-    assert paw.token_text.text() == token
-    assert paw.instance_combo.currentText() == instance
-
-
-@pytest.fixture
-def microbit():
-    device = mu.logic.Device(
-        0x0D28,
-        0x0204,
-        "COM1",
-        123456,
-        "ARM",
-        "BBC micro:bit",
-        "microbit",
-        None,
-    )
-    return device
-
-
-def test_ESPFirmwareFlasherWidget_setup(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    espff.venv = mock.Mock()
-    with mock.patch("os.path.exists", return_value=False):
-        espff.setup(mode, device_list)
-
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-
-
-def test_ESPFirmwareFlasherWidget_show_folder_dialog(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    mock_fd = mock.MagicMock()
-    path = "/foo/bar.py"
-    mock_fd.getOpenFileName = mock.MagicMock(return_value=(path, True))
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-    with mock.patch("mu.interface.dialogs.QFileDialog", mock_fd):
-        espff.show_folder_dialog()
-    assert espff.txtFolder.text() == path.replace("/", os.sep)
-
-
-def test_ESPFirmwareFlasherWidget_update_firmware(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    editor = mock.MagicMock()
-    view = mock.MagicMock()
-    mm = ESPMode(editor, view)
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    espff.venv = mock.Mock()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mm, device_list)
-
-    espff.mode.repl = True
-    espff.mode.plotter = True
-    espff.mode.fs = True
-    espff.device_type.setCurrentIndex(0)
-    espff.update_firmware()
-
-    espff.device_type.setCurrentIndex(1)
-    espff.update_firmware()
-
-
-def test_ESPFirmwareFlasherWidget_update_firmware_no_device():
-    """
-    Ensure that we don't try to flash, when no device is connected.
-    """
-    editor = mock.MagicMock()
-    view = mock.MagicMock()
-    mm = ESPMode(editor, view)
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mm, device_list)
-
-    espff.run_esptool = mock.MagicMock()
-    espff.device_type.setCurrentIndex(0)
-    espff.update_firmware()
-
-    espff.run_esptool.assert_not_called()
-
-
-def test_ESPFirmwareFlasherWidget_esptool_error(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-    espff.esptool_error(0)
-
-
-def test_ESPFirmwareFlasherWidget_esptool_finished(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-    espff.esptool_finished(1, 0)
-
-    espff.commands = ["foo", "bar"]
-    espff.esptool_finished(0, QProcess.CrashExit + 1)
-
-
-def test_ESPFirmwareFlasherWidget_read_process(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware Flasher
-    displays the referenced settings data in the expected way.
-    """
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-
-    espff.process = mock.MagicMock()
-    espff.process.readAll().data.return_value = b"halted"
-    espff.read_process()
-
-    data = "𠜎Hello, World!".encode("utf-8")  # Contains a multi-byte char.
-    data = data[1:]  # Split the muti-byte character (cause UnicodeDecodeError)
-    espff.process.readAll().data.return_value = data
-    espff.read_process()
-
-
-def test_ESPFirmwareFlasherWidget_firmware_path_changed(microbit):
-    """
-    Ensure the widget for editing settings related to the ESP Firmware
-    Flasher displays the referenced settings data in the expected way.
-    """
-    mode = mock.MagicMock()
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit)
-    espff = mu.interface.dialogs.ESPFirmwareFlasherWidget()
-    with mock.patch("os.path.exists", return_value=True):
-        espff.setup(mode, device_list)
-    espff.txtFolder.setText("foo")
-    assert espff.btnExec.isEnabled()
-    espff.txtFolder.setText("")
-    assert not espff.btnExec.isEnabled()
-
-
-def test_AdminDialog_setup_python_mode():
-    """
-    Ensure the admin dialog is setup properly given the content of a log
-    file and envars when in Python mode.
-    """
-    log = "this is the contents of a log file"
-    settings = {
-        "envars": "name=value",
-        "locale": "",
-    }
-    packages = "foo\nbar\nbaz\n"
-    mock_window = QWidget()
-    mode = mock.MagicMock()
-    mode.short_name = "python"
-    mode.name = "Python 3"
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    ad = mu.interface.dialogs.AdminDialog(mock_window)
-    ad.setup(log, settings, packages, mode, device_list)
-    assert ad.log_widget.log_text_area.toPlainText() == log
-    s = ad.settings()
-    assert s["packages"] == packages
-    del s["packages"]
-    assert s == settings
-
-
-def test_AdminDialog_setup_microbit_mode():
-    """
-    Ensure the admin dialog is setup properly given the content of a log
-    file and envars when in micro:bit mode.
-    """
-    log = "this is the contents of a log file"
-    settings = {
-        "minify": True,
-        "microbit_runtime": "/foo/bar",
-        "locale": "",
-    }
-    packages = "foo\nbar\nbaz\n"
-    mock_window = QWidget()
-    mode = mock.MagicMock()
-    mode.short_name = "microbit"
-    mode.name = "BBC micro:bit"
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    ad = mu.interface.dialogs.AdminDialog(mock_window)
-    ad.setup(log, settings, packages, mode, device_list)
-    assert ad.log_widget.log_text_area.toPlainText() == log
-    s = ad.settings()
-    assert s == settings
-
-
-def test_AdminDialog_setup_web_mode():
-    """
-    Ensure the admin dialog is setup properly given the content of a log
-    file and envars when in web mode.
-    """
-    log = "this is the contents of a log file"
-    settings = {
-        "envars": "name=value",
-        "locale": "",
-        "pa_username": "test_user",
-        "pa_token": "test_token",
-        "pa_instance": "www",
-    }
-    packages = "foo\nbar\nbaz\n"
-    mock_window = QWidget()
-    mode = mock.MagicMock()
-    mode.short_name = "web"
-    mode.name = "Web mode"
-    modes = mock.MagicMock()
-    device_list = mu.logic.DeviceList(modes)
-    ad = mu.interface.dialogs.AdminDialog(mock_window)
-    ad.setup(log, settings, packages, mode, device_list)
-    assert ad.log_widget.log_text_area.toPlainText() == log
-    s = ad.settings()
-    assert s["packages"] == packages
-    del s["packages"]
-    assert s == settings
 
 
 def test_AdminDialog_setup():
@@ -509,7 +213,7 @@ def test_PackageDialog_remove_packages():
         "quux",
     ]
     with mock.patch(
-        "mu.interface.dialogs.os.listdir", return_value=dirs
+        "os.listdir", return_value=dirs
     ), mock.patch("mu.interface.dialogs.QTimer") as mock_qtimer:
         pd.remove_packages()
         assert pd.pkg_dirs == {
@@ -538,7 +242,7 @@ def test_PackageDialog_remove_package_dist_info():
     mock_qtimer = mock.MagicMock()
     with mock.patch("builtins.open"), mock.patch(
         "mu.interface.dialogs.csv.reader", return_value=files
-    ), mock.patch("mu.interface.dialogs.os.remove", mock_remove), mock.patch(
+    ), mock.patch("os.remove", mock_remove), mock.patch(
         "mu.interface.dialogs.shutil", mock_shutil
     ), mock.patch(
         "mu.interface.dialogs.QTimer", mock_qtimer
@@ -570,7 +274,7 @@ def test_PackageDialog_remove_package_dist_info_cannot_delete():
     mock_log = mock.MagicMock()
     with mock.patch("builtins.open"), mock.patch(
         "mu.interface.dialogs.csv.reader", return_value=files
-    ), mock.patch("mu.interface.dialogs.os.remove", mock_remove), mock.patch(
+    ), mock.patch("os.remove", mock_remove), mock.patch(
         "mu.interface.dialogs.logger.error", mock_log
     ), mock.patch(
         "mu.interface.dialogs.shutil", mock_shutil
@@ -604,7 +308,7 @@ def test_PackageDialog_remove_package_egg_info():
     mock_qtimer = mock.MagicMock()
     with mock.patch(
         "builtins.open", mock.mock_open(read_data=files)
-    ), mock.patch("mu.interface.dialogs.os.remove", mock_remove), mock.patch(
+    ), mock.patch("os.remove", mock_remove), mock.patch(
         "mu.interface.dialogs.shutil", mock_shutil
     ), mock.patch(
         "mu.interface.dialogs.QTimer", mock_qtimer
@@ -636,7 +340,7 @@ def test_PackageDialog_remove_package_egg_info_cannot_delete():
     mock_log = mock.MagicMock()
     with mock.patch(
         "builtins.open", mock.mock_open(read_data=files)
-    ), mock.patch("mu.interface.dialogs.os.remove", mock_remove), mock.patch(
+    ), mock.patch("os.remove", mock_remove), mock.patch(
         "mu.interface.dialogs.logger.error", mock_log
     ), mock.patch(
         "mu.interface.dialogs.shutil", mock_shutil
@@ -698,9 +402,9 @@ def test_PackageDialog_remove_package_end_state():
     pd.process = None
     pd.end_state = mock.MagicMock()
     with mock.patch(
-        "mu.interface.dialogs.os.listdir", return_value=["bar", "baz"]
+        "os.listdir", return_value=["bar", "baz"]
     ), mock.patch(
-        "mu.interface.dialogs.os.walk",
+        "os.walk",
         side_effect=[[("bar", [], [])], [("baz", [], ["x"])]],
     ), mock.patch(
         "mu.interface.dialogs.shutil"
@@ -727,29 +431,6 @@ def test_PackageDialog_end_state():
     pd.end_state()
     pd.append_data.assert_called_once_with("\nFINISHED")
     pd.button_box.button().setEnabled.assert_called_once_with(True)
-
-
-@pytest.mark.skip(reason="Superseded probably by virtual environment work")
-def test_PackageDialog_run_pip():
-    """
-    Ensure the expected package to be installed is done so via the expected
-    correct call to "pip" in a new process (as per the recommended way to
-    us "pip").
-    """
-    pd = mu.interface.dialogs.PackageDialog()
-    venv = virtual_environment.VirtualEnvironment(".")
-    mock_process = mock.MagicMock()
-    with mock.patch("mu.interface.dialogs.QProcess", mock_process):
-        pd.setup({}, {"foo"})
-        pd.process.readyRead.connect.assert_called_once_with(pd.read_process)
-        pd.process.finished.connect.assert_called_once_with(pd.finished)
-        args = [
-            "-m",  # run the module
-            "pip",  # called pip
-            "install",  # to install
-            "foo",  # a package called "foo"
-        ]
-        pd.process.start.assert_called_once_with(venv.interpreter, args)
 
 
 @pytest.mark.skip(reason="Superseded probably by virtual environment work")
