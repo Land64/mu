@@ -36,6 +36,7 @@ from PyQt5.QtCore import (
     QEventLoop,
     QThread,
     QObject,
+    QThreadPool,
     pyqtSignal,
     QSharedMemory,
 )
@@ -460,6 +461,9 @@ def run():
 
     # Save the exit code for sys.exit call below.
     exit_status = app.exec_()
+    # Let any in-flight completion workers finish before teardown,
+    # so the global thread pool is not destroyed underneath them.
+    QThreadPool.globalInstance().waitForDone(2000)
     # Clean up the shared memory used to signal an app instance is running
     _shared_memory.release()
 
