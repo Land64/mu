@@ -201,12 +201,68 @@ class _SurfacePainter:
         """Draw a filled rectangle. Takes a Rect object."""
         pass
 
-    def text(self, text, pos=None, **kwargs):
-        """Draw text, with rich positioning/formatting keyword arguments."""
+    def text(
+        self,
+        text,
+        pos=None,
+        fontname=None,
+        fontsize=None,
+        sysfontname=None,
+        antialias=True,
+        bold=None,
+        italic=None,
+        underline=None,
+        color=None,
+        background=None,
+        top=None,
+        left=None,
+        bottom=None,
+        right=None,
+        topleft=None,
+        bottomleft=None,
+        topright=None,
+        bottomright=None,
+        midtop=None,
+        midleft=None,
+        midbottom=None,
+        midright=None,
+        center=None,
+        centerx=None,
+        centery=None,
+        width=None,
+        widthem=None,
+        lineheight=None,
+        strip=None,
+        align=None,
+        owidth=None,
+        ocolor=None,
+        shadow=None,
+        scolor=None,
+        gcolor=None,
+        alpha=1.0,
+        anchor=None,
+        angle=0,
+    ):
+        """Draw text. Keyword arguments are pgzero's ptext options
+        (fontname/fontsize/color/align/anchor/alpha and friends)."""
         pass
 
-    def textbox(self, text, rect, **kwargs):
-        """Draw text sized to fit the given rect."""
+    def textbox(
+        self,
+        text,
+        rect,
+        fontname=None,
+        sysfontname=None,
+        lineheight=None,
+        anchor=None,
+        bold=None,
+        italic=None,
+        underline=None,
+        strip=None,
+        **kwargs
+    ):
+        """Draw text sized to fit the given rect. Remaining keyword
+        arguments are pgzero's ptext options."""
         pass
 
 

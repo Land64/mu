@@ -232,6 +232,23 @@ def test_stub_dir_fallback_materializes(tmp_path, monkeypatch):
     assert os.path.isfile(os.path.join(resolved, "mu_pgzero_globals.py"))
 
 
+def test_screen_draw_text_signature_lists_all_args(tmp_path):
+    code = "screen.draw.text('hi', (0, 0), "
+    sig = get_signatures(code, str(tmp_path / "g.py"), 1, len(code), "pygamezero")
+    assert sig is not None
+    for param in ("fontname", "fontsize", "color", "align", "anchor", "alpha"):
+        assert param in sig.signature, param
+    assert sig.current_index == 2
+
+
+def test_screen_draw_textbox_signature_lists_args(tmp_path):
+    code = "screen.draw.textbox('hi', Rect(0, 0, 10, 10), "
+    sig = get_signatures(code, str(tmp_path / "g.py"), 1, len(code), "pygamezero")
+    assert sig is not None
+    assert "fontname" in sig.signature
+    assert "lineheight" in sig.signature
+
+
 def test_format_signature_html_escapes_params():
     info = SignatureInfo("f", "f(x<1, y)", ("x<1", "y"), 0, "")
     out = format_signature_html(info)
