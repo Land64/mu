@@ -1058,14 +1058,12 @@ def test_new():
     view = mock.MagicMock()
     view.add_tab = mock.MagicMock()
     mock_mode = mock.MagicMock()
-    api = ["API specification"]
-    mock_mode.api.return_value = api
     mock_mode.code_template = "new code template" + mu.logic.NEWLINE
     ed = mu.logic.Editor(view)
     ed.modes = {"python": mock_mode}
     ed.new()
     py = mock_mode.code_template + mu.logic.NEWLINE
-    view.add_tab.assert_called_once_with(None, py, api, mu.logic.NEWLINE)
+    view.add_tab.assert_called_once_with(None, py, mu.logic.NEWLINE)
 
 
 def test_load_checks_file_exists():
@@ -1099,9 +1097,7 @@ def test_load_python_file():
             ed.load()
 
     mock_read.assert_called_once_with(filepath)
-    ed._view.add_tab.assert_called_once_with(
-        filepath, text, ed.modes[ed.mode].api(), newline
-    )
+    ed._view.add_tab.assert_called_once_with(filepath, text, newline)
 
 
 def test_load_python_file_case_insensitive_file_type():
@@ -1121,7 +1117,7 @@ def test_load_python_file_case_insensitive_file_type():
 
     mock_read.assert_called_once_with(filepath.upper())
     ed._view.add_tab.assert_called_once_with(
-        filepath.upper(), text, ed.modes[ed.mode].api(), newline
+        filepath.upper(), text, newline
     )
 
 
@@ -1229,13 +1225,11 @@ def test_load_other_file():
     view.current_tab.path = "path"
     ed = mu.logic.Editor(view)
     ed.change_mode = mock.MagicMock()
-    api = ["API specification"]
     file_content = "PYTHON CODE"
     mock_py = mock.MagicMock()
     mock_py.file_extensions = None
     mock_py.open_file.return_value = None
     mock_mb = mock.MagicMock()
-    mock_mb.api.return_value = api
     mock_mb.workspace_dir.return_value = "/fake/path"
     mock_mb.open_file.return_value = (file_content, os.linesep)
     mock_mb.file_extensions = ["hex"]
@@ -1248,7 +1242,7 @@ def test_load_other_file():
     assert view.get_load_path.call_count == 1
     assert view.show_confirmation.call_count == 0
     assert ed.change_mode.call_count == 0
-    view.add_tab.assert_called_once_with(None, file_content, api, os.linesep)
+    view.add_tab.assert_called_once_with(None, file_content, os.linesep)
 
 
 def test_load_other_file_change_mode():
@@ -1264,14 +1258,11 @@ def test_load_other_file_change_mode():
     view.current_tab.path = "path"
     ed = mu.logic.Editor(view)
     ed.change_mode = mock.MagicMock()
-    api = ["API specification"]
     file_content = "<html></html>"
     mock_py = mock.MagicMock()
     mock_py.open_file.return_value = None
-    mock_py.api.return_value = api
     mock_py.workspace_dir.return_value = "/fake/path"
     mock_mb = mock.MagicMock()
-    mock_mb.api.return_value = api
     mock_mb.workspace_dir.return_value = "/fake/path"
     mock_mb.open_file.return_value = (file_content, os.linesep)
     mock_mb.file_extensions = ["hex"]
@@ -1284,9 +1275,7 @@ def test_load_other_file_change_mode():
     assert view.get_load_path.call_count == 1
     assert view.show_confirmation.call_count == 1
     assert ed.change_mode.call_count == 1
-    view.add_tab.assert_called_once_with(
-        "foo.html", file_content, api, os.linesep
-    )
+    view.add_tab.assert_called_once_with("foo.html", file_content, os.linesep)
 
 
 def test_load_other_file_with_exception():
@@ -1362,9 +1351,7 @@ def test_load_stores_newline():
         editor._view.get_load_path.return_value = filepath
         editor.load()
 
-    editor._view.add_tab.assert_called_with(
-        filepath, text, editor.modes[editor.mode].api(), "\n"
-    )
+    editor._view.add_tab.assert_called_with(filepath, text, "\n")
 
 
 def test_save_restores_newline():

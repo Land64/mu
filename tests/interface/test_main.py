@@ -427,8 +427,7 @@ def test_Window_change_mode():
     Ensure the change of mode is made by the button_bar.
     """
     mock_mode = mock.MagicMock()
-    api = ["API details"]
-    mock_mode.api.return_value = api
+    mock_mode.completion_mode = "pygamezero"
     w = mu.interface.main.Window()
     w.tabs = mock.MagicMock()
     w.tabs.count = mock.MagicMock(return_value=2)
@@ -438,8 +437,12 @@ def test_Window_change_mode():
     w.button_bar = mock.MagicMock()
     w.change_mode(mock_mode)
     w.button_bar.change_mode.assert_called_with(mock_mode)
-    tab1.set_api.assert_called_once_with(api)
-    tab2.set_api.assert_called_once_with(api)
+    tab1.set_completion_context.assert_called_once_with(
+        "pygamezero", mock.ANY
+    )
+    tab2.set_completion_context.assert_called_once_with(
+        "pygamezero", mock.ANY
+    )
 
 
 def test_Window_set_zoom():
@@ -680,9 +683,8 @@ def test_Window_add_tab():
     w.connect_zoom = mock.MagicMock(return_value=None)
     w.set_theme = mock.MagicMock(return_value=None)
     w.theme = mock.MagicMock()
-    w.api = ["an api help text"]
     ep = mu.interface.editor.EditorPane("/foo/bar.py", "baz")
-    ep.set_api = mock.MagicMock()
+    ep.set_completion_context = mock.MagicMock()
     ep.modificationChanged = mock.MagicMock()
     ep.modificationChanged.connect = mock.MagicMock(return_value=None)
     ep.connect_margin = mock.MagicMock()
@@ -691,17 +693,16 @@ def test_Window_add_tab():
     mock_ed = mock.MagicMock(return_value=ep)
     path = "/foo/bar.py"
     text = 'print("Hello, World!")'
-    api = ["API definition"]
     w.breakpoint_toggle = mock.MagicMock()
     with mock.patch("mu.interface.main.EditorPane", mock_ed):
-        w.add_tab(path, text, api, "\n")
+        w.add_tab(path, text, "\n")
     mock_ed.assert_called_once_with(path, text, "\n")
     w.tabs.addTab.assert_called_once_with(ep, ep.label)
     w.tabs.setCurrentIndex.assert_called_once_with(new_tab_index)
     w.connect_zoom.assert_called_once_with(ep)
     w.set_theme.assert_called_once_with(w.theme)
     ep.connect_margin.assert_called_once_with(w.breakpoint_toggle)
-    ep.set_api.assert_called_once_with(api)
+    ep.set_completion_context.assert_called_once_with("python", mock.ANY)
     ep.setFocus.assert_called_once_with()
     ep.setReadOnly.assert_called_once_with(w.read_only_tabs)
     ep.isModified = mock.MagicMock(side_effect=[True, True, False, False])
@@ -1816,11 +1817,10 @@ def test_Window_open_file_event():
 
     path = "/foo/bar.py"
     text = 'print("Hello, World!")'
-    api = ["API definition"]
 
     mock_editor = mock.MagicMock(return_value=editor)
     with mock.patch("mu.interface.main.EditorPane", mock_editor):
-        window.add_tab(path, text, api, "\n")
+        window.add_tab(path, text, "\n")
     mock_editor.assert_called_once_with(path, text, "\n")
     editor.open_file.emit("/foo/bar.py")
     mock_emit.assert_called_once_with("/foo/bar.py")

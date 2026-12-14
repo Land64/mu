@@ -157,7 +157,6 @@ def test_EditorPane_configure():
     ep.selectionChanged.connect = mock.MagicMock()
     ep.set_zoom = mock.MagicMock()
     ep.configure()
-    assert ep.api is None
     assert ep.setFont.call_count == 1
     assert ep.setUtf8.call_count == 1
     assert ep.setAutoIndent.call_count == 1
@@ -237,24 +236,6 @@ def test_Editor_connect_margin_1_works():
     assert line == call_line
     # Don't assert _call_modifiers value: not used in implementation and seems
     # to fail intermittently on macOS.
-
-
-def test_EditorPane_set_theme():
-    """
-    Check all the expected configuration calls are made to ensure the widget's
-    theme is updated.
-    """
-    api = ["api help text"]
-    ep = mu.interface.editor.EditorPane("/foo/bar.py", "baz")
-    ep.lexer = mock.MagicMock()
-    mock_api = mock.MagicMock()
-    with mock.patch(
-        "mu.interface.editor.QsciAPIs", return_value=mock_api
-    ) as mapi:
-        ep.set_api(api)
-        mapi.assert_called_once_with(ep.lexer)
-        mock_api.add.assert_called_once_with("api help text")
-        mock_api.prepare.assert_called_once_with()
 
 
 def test_EditorPane_set_zoom():

@@ -4,7 +4,6 @@ Tests for the PyGameZero mode.
 """
 import os.path
 from mu.modes.pygamezero import PyGameZeroMode
-from mu.modes.api import PYTHON3_APIS, SHARED_APIS, PI_APIS, PYGAMEZERO_APIS
 from mu.virtual_environment import venv
 from unittest import mock
 import tempfile
@@ -37,17 +36,6 @@ def test_pgzero_mode():
     assert actions[3]["handler"] == pm.show_sounds
     assert actions[4]["name"] == "music"
     assert actions[4]["handler"] == pm.show_music
-
-
-def test_pgzero_api():
-    """
-    Make sure the API definition is as expected.
-    """
-    editor = mock.MagicMock()
-    view = mock.MagicMock()
-    pm = PyGameZeroMode(editor, view)
-    result = pm.api()
-    assert result == SHARED_APIS + PYTHON3_APIS + PI_APIS + PYGAMEZERO_APIS
 
 
 def test_pgzero_play_toggle_on():

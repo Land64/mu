@@ -54,6 +54,8 @@ class BaseMode(QObject):
     file_extensions = []
     module_names = MODULE_NAMES
     code_template = _("# Write your code here :-)")
+    # Jedi completion context for this mode ("python" or "pygamezero").
+    completion_mode = "python"
 
     def __init__(self, editor, view):
         self.editor = editor
@@ -126,13 +128,6 @@ class BaseMode(QObject):
         assets_dir = os.path.join(base_dir, asset_type)
         os.makedirs(assets_dir, exist_ok=True)
         return assets_dir
-
-    def api(self):
-        """
-        Return a list of API specifications to be used by auto-suggest and call
-        tips.
-        """
-        return NotImplemented
 
     def set_buttons(self, **kwargs):
         """

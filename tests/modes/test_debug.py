@@ -23,8 +23,6 @@ def test_debug_mode():
     assert dm.editor == editor
     assert dm.view == view
 
-    assert dm.api() == []
-
     actions = dm.actions()
     assert len(actions) == 5
     assert actions[0]["name"] == "stop"

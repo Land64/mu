@@ -26,7 +26,6 @@ from PyQt5.Qsci import (
     QsciScintilla,
     QsciLexerPython,
     QsciLexerHTML,
-    QsciAPIs,
     QsciLexerCSS,
 )
 from PyQt5.QtCore import (
@@ -177,7 +176,6 @@ class EditorPane(QsciScintilla):
                 self.lexer = PythonLexer()
         else:
             self.lexer = PythonLexer()
-        self.api = None
         # Jedi completion state (see mu.interface.completion).
         self.completion_engine = get_completions
         self.signature_engine = get_signatures
@@ -341,8 +339,9 @@ class EditorPane(QsciScintilla):
         self.setMarkerBackgroundColor(
             theme.BreakpointMarker, self.BREAKPOINT_MARKER
         )
-        self.setAutoCompletionThreshold(2)
-        self.setAutoCompletionSource(QsciScintilla.AcsAll)
+        # QScintilla's builtin completion is replaced by the Jedi
+        # completion popup (see mu.interface.completion).
+        self.setAutoCompletionSource(QsciScintilla.AcsNone)
         self.setLexer(self.lexer)
         self.setMarginsBackgroundColor(theme.Margin)
         self.setMarginsForegroundColor(theme.Caret)
@@ -350,15 +349,6 @@ class EditorPane(QsciScintilla):
         self.setMatchedBraceForegroundColor(theme.BraceForeground)
         self.setUnmatchedBraceBackgroundColor(theme.UnmatchedBraceBackground)
         self.setUnmatchedBraceForegroundColor(theme.UnmatchedBraceForeground)
-
-    def set_api(self, api_definitions):
-        """
-        Sets the API entries for tooltips, calltips and the like.
-        """
-        self.api = QsciAPIs(self.lexer)
-        for entry in api_definitions:
-            self.api.add(entry)
-        self.api.prepare()
 
     def set_completion_context(self, mode, venv_root=None):
         """

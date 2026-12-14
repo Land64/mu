@@ -110,8 +110,9 @@ the core functionality is in the ``mu.modes.base`` module.
 ``mu.modes.base``
 +++++++++++++++++
 
-Core functionality and base classes for all Mu's modes. The definitions of
-API autocomplete and call tips can be found in the ``mu.modes.api`` namespace.
+Core functionality and base classes for all Mu's modes. Autocomplete and
+signature help are provided by the Jedi-backed engine in
+``mu.interface.completion``.
 
 .. automodule:: mu.modes.base
     :members:

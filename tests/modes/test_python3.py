@@ -5,7 +5,6 @@ Tests for the Python3 mode.
 import sys
 import os
 from mu.modes.python3 import PythonMode, KernelRunner
-from mu.modes.api import PYTHON3_APIS, SHARED_APIS, PI_APIS
 from mu.virtual_environment import venv
 
 from unittest import mock
@@ -122,17 +121,6 @@ def test_python_mode_no_charts():
     assert actions[1]["handler"] == pm.debug
     assert actions[2]["name"] == "repl"
     assert actions[2]["handler"] == pm.toggle_repl
-
-
-def test_python_api():
-    """
-    Make sure the API definition is as expected.
-    """
-    editor = mock.MagicMock()
-    view = mock.MagicMock()
-    pm = PythonMode(editor, view)
-    result = pm.api()
-    assert result == SHARED_APIS + PYTHON3_APIS + PI_APIS
 
 
 def test_python_run_toggle_on():

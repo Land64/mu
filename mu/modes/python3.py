@@ -20,7 +20,6 @@ import sys
 import os
 import logging
 from mu.modes.base import BaseMode
-from mu.modes.api import PYTHON3_APIS, SHARED_APIS, PI_APIS
 from mu.resources import load_icon
 from mu.interface.panes import CHARTS
 from ..virtual_environment import venv
@@ -180,13 +179,6 @@ class PythonMode(BaseMode):
                 }
             )
         return buttons
-
-    def api(self):
-        """
-        Return a list of API specifications to be used by auto-suggest and call
-        tips.
-        """
-        return SHARED_APIS + PYTHON3_APIS + PI_APIS
 
     def run_toggle(self, event):
         """

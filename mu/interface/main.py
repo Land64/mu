@@ -334,6 +334,7 @@ class Window(QMainWindow):
         self._repl_area = 0
         self._runner_area = 0
         self.progress = None
+        self._completion_mode = "python"
 
     def wheelEvent(self, event):
         """
@@ -438,14 +439,25 @@ class Window(QMainWindow):
         logger.debug("Getting save path: {}".format(path))
         return path
 
-    def add_tab(self, path, text, api, newline):
+    def _completion_venv_root(self):
+        """Return Mu's venv path for Jedi if it exists, else None."""
+        from mu.virtual_environment import venv
+
+        path = getattr(venv, "path", None)
+        if path and os.path.isdir(path):
+            return path
+        return None
+
+    def add_tab(self, path, text, newline):
         """
         Adds a tab with the referenced path and text to the editor.
         """
         new_tab = EditorPane(path, text, newline)
         new_tab.connect_margin(self.breakpoint_toggle)
         new_tab_index = self.tabs.addTab(new_tab, new_tab.label)
-        new_tab.set_api(api)
+        new_tab.set_completion_context(
+            self._completion_mode, self._completion_venv_root()
+        )
 
         @new_tab.modificationChanged.connect
         def on_modified():
@@ -1102,10 +1114,11 @@ class Window(QMainWindow):
         the expected functionality.
         """
         self.button_bar.change_mode(mode)
-        # Update the autocomplete / tooltip APIs for each tab to the new mode.
-        api = mode.api()
+        # Update the Jedi completion context for each tab to the new mode.
+        self._completion_mode = mode.completion_mode
+        venv_root = self._completion_venv_root()
         for widget in self.widgets:
-            widget.set_api(api)
+            widget.set_completion_context(mode.completion_mode, venv_root)
 
     def set_usb_checker(self, duration, callback):
         """

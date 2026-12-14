@@ -122,7 +122,6 @@ setup(
         "mu.modes",
         "mu.debugger",
         "mu.interface",
-        "mu.modes.api",
         "mu.wheels",
     ],
     python_requires=">=3.5,<3.9",

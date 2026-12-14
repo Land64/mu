@@ -93,13 +93,6 @@ class DebugMode(BaseMode):
             },
         ]
 
-    def api(self):
-        """
-        Return a list of API specifications to be used by auto-suggest and call
-        tips.
-        """
-        return []
-
     def start(self):
         """
         Start debugging the current script.

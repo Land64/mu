@@ -922,9 +922,7 @@ class Editor(QObject):
         self.show_status_message(random.choice(MOTD), 10)
         if not self._view.tab_count:
             py = self.modes[self.mode].code_template + NEWLINE
-            tab = self._view.add_tab(
-                None, py, self.modes[self.mode].api(), NEWLINE
-            )
+            tab = self._view.add_tab(None, py, NEWLINE)
             tab.setCursorPosition(len(py.split(NEWLINE)), 0)
             logger.info("Starting with blank file.")
 
@@ -947,9 +945,7 @@ class Editor(QObject):
         """
         logger.info("Added a new tab.")
         default_text = self.modes[self.mode].code_template + NEWLINE
-        self._view.add_tab(
-            None, default_text, self.modes[self.mode].api(), NEWLINE
-        )
+        self._view.add_tab(None, default_text, NEWLINE)
 
     def _load(self, path):
         """
@@ -1061,9 +1057,7 @@ class Editor(QObject):
                 ):
                     self.change_mode(file_mode)
             logger.debug(text)
-            self._view.add_tab(
-                name, text, self.modes[self.mode].api(), newline
-            )
+            self._view.add_tab(name, text, newline)
 
     def get_dialog_directory(self, default=None):
         """
