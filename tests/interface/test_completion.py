@@ -6,6 +6,7 @@ from mu.interface.completion import (
     CompletionItem,
     SignatureInfo,
     document_words,
+    format_signature_html,
     get_completions,
     get_signatures,
     should_apply_result,
@@ -80,3 +81,38 @@ def test_editor_pane_completion_context_and_stale_results():
     stale = CompletionItem("Stale", "Stale", "class", "m", "", "", "")
     pane._apply_completions(pane._generation - 1, [stale])
     assert pane._completion_items == [item]
+
+
+def test_format_signature_html_bolds_current_param():
+    info = SignatureInfo(
+        "Actor",
+        "Actor(image, pos=None, anchor=None)",
+        ("image", "pos=None", "anchor=None"),
+        1,
+        "",
+    )
+    assert (
+        format_signature_html(info)
+        == "Actor(image, <b>pos=None</b>, anchor=None)"
+    )
+
+
+def test_editor_pane_completion_popup_accepts_item():
+    pane = EditorPane(None, "Act")
+    pane.resize(600, 400)
+    pane.show()
+    pane.setCursorPosition(0, 3)
+    item = CompletionItem("Actor", "Actor", "class", "m", "", "", "")
+    pane.show_completions([item])
+    assert pane._completion_popup_visible()
+    pane.accept_completion_item(item)
+    assert pane.text() == "Actor"
+    assert not pane._completion_popup_visible()
+
+
+def test_format_signature_html_escapes_params():
+    info = SignatureInfo("f", "f(x<1, y)", ("x<1", "y"), 0, "")
+    out = format_signature_html(info)
+    stripped = out.replace("<b>", "").replace("</b>", "")
+    assert "<" not in stripped
+    assert "&lt;" in out

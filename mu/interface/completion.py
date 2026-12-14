@@ -19,6 +19,7 @@ being typed, missing venv, unsaved buffers) degrade to an empty
 result rather than an exception reaching the editor.
 """
 import glob
+import html
 import logging
 import os
 import re
@@ -213,6 +214,32 @@ def document_words(code, prefix):
                 )
             )
     return items
+
+
+def format_signature_html(info):
+    """
+    Render a SignatureInfo as rich text for a tooltip: the whole
+    signature HTML-escaped, with the current parameter in <b>…</b>.
+    """
+    signature = info.signature or ""
+    if not info.params or not (0 <= info.current_index < len(info.params)):
+        return html.escape(signature)
+    param = info.params[info.current_index]
+    start = signature.find(param)
+    if start >= 0:
+        end = start + len(param)
+    else:
+        match = re.search(r"\b%s\b" % re.escape(param), signature)
+        if not match:
+            return html.escape(signature)
+        start, end = match.start(), match.end()
+    return (
+        html.escape(signature[:start])
+        + "<b>"
+        + html.escape(signature[start:end])
+        + "</b>"
+        + html.escape(signature[end:])
+    )
 
 
 def should_apply_result(request_generation, current_generation):

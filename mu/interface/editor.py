@@ -32,14 +32,24 @@ from PyQt5.Qsci import (
 from PyQt5.QtCore import (
     Qt,
     QObject,
+    QPoint,
     QRunnable,
     QThreadPool,
     QTimer,
     pyqtSignal,
 )
-from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWidgets import (
+    QApplication,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
+)
 from mu.interface.completion import (
     document_words,
+    format_signature_html,
     get_completions,
     get_signatures,
     should_apply_result,
@@ -190,6 +200,9 @@ class EditorPane(QsciScintilla):
         self._signature_debounce.setSingleShot(True)
         self._signature_debounce.setInterval(200)
         self._signature_debounce.timeout.connect(self._schedule_signature)
+        self._completion_popup = None
+        self._completion_list = None
+        self._completion_doc = None
         self.has_annotations = False
         self.setModified(False)
         self.breakpoint_handles = set()
@@ -377,10 +390,44 @@ class EditorPane(QsciScintilla):
 
     def keyPressEvent(self, event):
         """
-        Let QScintilla handle the key first (existing behaviour),
-        then schedule Jedi completion/signature requests triggered
-        by the key just typed.
+        While the completion popup is visible, Up/Down navigate and
+        Enter/Tab accept / Esc dismisses. Otherwise let QScintilla
+        handle the key first (existing behaviour), then schedule
+        Jedi completion/signature requests triggered by the key just
+        typed.
         """
+        if self._completion_popup_visible():
+            key = event.key()
+            if key in (Qt.Key_Up, Qt.Key_Down):
+                row = self._completion_list.currentRow()
+                row += 1 if key == Qt.Key_Down else -1
+                row = max(0, min(row, self._completion_list.count() - 1))
+                self._completion_list.setCurrentRow(row)
+                event.accept()
+                return
+            if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab):
+                if 0 <= self._completion_list.currentRow() < len(
+                    self._completion_items
+                ):
+                    item = self._completion_items[
+                        self._completion_list.currentRow()
+                    ]
+                    self.accept_completion_item(item)
+                event.accept()
+                return
+            if key == Qt.Key_Escape:
+                self.hide_completions()
+                event.accept()
+                return
+            if key in (
+                Qt.Key_Left,
+                Qt.Key_Right,
+                Qt.Key_Home,
+                Qt.Key_End,
+                Qt.Key_PageUp,
+                Qt.Key_PageDown,
+            ):
+                self.hide_completions()
         super().keyPressEvent(event)
         if (
             event.key() == Qt.Key_Space
@@ -473,6 +520,154 @@ class EditorPane(QsciScintilla):
         show = getattr(self, "show_signature", None)
         if callable(show):
             show(info)
+
+    def _completion_popup_visible(self):
+        return (
+            self._completion_popup is not None
+            and self._completion_popup.isVisible()
+        )
+
+    def _ensure_completion_popup(self):
+        """Create the completion popup widget on first use."""
+        if self._completion_popup is not None:
+            return
+        popup = QWidget(self)
+        layout = QVBoxLayout(popup)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self._completion_list = QListWidget(popup)
+        self._completion_list.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarAlwaysOff
+        )
+        self._completion_list.currentRowChanged.connect(
+            self._update_completion_doc
+        )
+        self._completion_list.itemClicked.connect(
+            self._on_completion_item_activated
+        )
+        self._completion_list.itemDoubleClicked.connect(
+            self._on_completion_item_activated
+        )
+        layout.addWidget(self._completion_list)
+        self._completion_doc = QLabel(popup)
+        self._completion_doc.setWordWrap(True)
+        self._completion_doc.setMaximumHeight(110)
+        layout.addWidget(self._completion_doc)
+        popup.setLayout(layout)
+        popup.hide()
+        self._completion_popup = popup
+
+    def _on_completion_item_activated(self, list_item):
+        row = self._completion_list.row(list_item)
+        if 0 <= row < len(self._completion_items):
+            self.accept_completion_item(self._completion_items[row])
+
+    def _update_completion_doc(self, row):
+        """Refresh the doc pane for the currently highlighted item."""
+        if not (0 <= row < len(self._completion_items)):
+            self._completion_doc.setText("")
+            self._completion_doc.hide()
+            return
+        item = self._completion_items[row]
+        heading = item.signature or item.description or ""
+        doc = (item.docstring or "").strip().split("\n\n")[0].strip()
+        text = heading
+        if doc and doc != heading:
+            text = "{}\n\n{}".format(heading, doc) if heading else doc
+        if len(text) > 400:
+            text = text[:397] + "..."
+        self._completion_doc.setText(text)
+        self._completion_doc.setVisible(bool(text))
+
+    def _cursor_widget_position(self):
+        """Pixel position of the cursor within this editor widget."""
+        line, column = self.getCursorPosition()
+        pos = self.positionFromLineIndex(line, column)
+        x = self.SendScintilla(
+            QsciScintilla.SCI_POINTXFROMPOSITION, 0, pos
+        )
+        y = self.SendScintilla(
+            QsciScintilla.SCI_POINTYFROMPOSITION, 0, pos
+        )
+        return x, y
+
+    def show_completions(self, items):
+        """Show the completion popup for items at the cursor."""
+        self._completion_items = list(items or [])
+        if not self._completion_items:
+            self.hide_completions()
+            return
+        QToolTip.hideText()
+        self._ensure_completion_popup()
+        self._completion_list.clear()
+        for item in self._completion_items:
+            label = item.name
+            if item.kind:
+                label = "{}   ({})".format(item.name, item.kind)
+            self._completion_list.addItem(QListWidgetItem(label))
+        self._completion_list.setCurrentRow(0)
+        self._update_completion_doc(0)
+        popup = self._completion_popup
+        row_height = max(18, self.fontMetrics().height())
+        self._completion_list.setMaximumHeight(row_height * 10 + 4)
+        x, y = self._cursor_widget_position()
+        popup_width = max(320, self._completion_list.sizeHint().width())
+        popup_width = min(popup_width, max(200, self.width()))
+        popup_height = (
+            min(
+                row_height * 10 + 4,
+                row_height * self._completion_list.count() + 4,
+            )
+            + (self._completion_doc.height() if self._completion_doc.text() else 0)
+        )
+        popup.resize(popup_width, popup_height)
+        x = max(0, min(x, max(0, self.width() - popup_width)))
+        below = y + row_height
+        if below + popup_height > self.height():
+            below = max(0, y - popup_height)
+        popup.move(x, below)
+        popup.show()
+        popup.raise_()
+
+    def hide_completions(self):
+        """Hide the completion popup if it is showing."""
+        if self._completion_popup is not None:
+            self._completion_popup.hide()
+
+    def accept_completion_item(self, item):
+        """
+        Replace the identifier being typed with item.insert_text,
+        then hide the popup.
+        """
+        line, column = self.getCursorPosition()
+        identifier, _ = self._identifier_before_cursor(
+            self.text(line), column
+        )
+        start_pos = self.positionFromLineIndex(
+            line, column - len(identifier)
+        )
+        end_pos = self.positionFromLineIndex(line, column)
+        self.SendScintilla(QsciScintilla.SCI_SETSEL, start_pos, end_pos)
+        self.SendScintilla(
+            QsciScintilla.SCI_REPLACESEL, 0, item.insert_text.encode("utf-8")
+        )
+        self.hide_completions()
+        self.setFocus()
+
+    def show_signature(self, info):
+        """Show (or hide, if info is None) signature help as a tooltip."""
+        if info is None:
+            QToolTip.hideText()
+            return
+        x, y = self._cursor_widget_position()
+        point = self.mapToGlobal(QPoint(x, max(0, y - 40)))
+        QToolTip.showText(point, format_signature_html(info), self)
+
+    def focusOutEvent(self, event):
+        """Hide completion UI when the editor loses focus."""
+        self.hide_completions()
+        QToolTip.hideText()
+        super().focusOutEvent(event)
 
     def set_zoom(self, size="m"):
         """
