@@ -13,6 +13,26 @@ Signatures/member lists mirror the real pgzero 1.2.1 implementations
 animation.py, rect.py). Bodies are inert on purpose.
 """
 
+# Only the names pgzero actually injects into games (pgzero/builtins.py
+# plus screen, set by the runner) are exported by ``import *``.
+__all__ = [
+    "Actor",
+    "Rect",
+    "ZRect",
+    "animate",
+    "clock",
+    "exit",
+    "images",
+    "keyboard",
+    "keymods",
+    "keys",
+    "mouse",
+    "music",
+    "screen",
+    "sounds",
+    "tone",
+]
+
 
 class Rect:
     """A rectangle, as in pgzero.rect.Rect."""
@@ -344,6 +364,26 @@ class _Music:
 
     def fadeout(self, seconds):
         """Fade music out over the given number of seconds."""
+        pass
+
+    def stop(self):
+        """Stop music playback."""
+        pass
+
+    def get_volume(self):
+        """Return the current music volume."""
+        pass
+
+    def set_volume(self, volume):
+        """Set the music volume (0.0 to 1.0)."""
+        pass
+
+    def get_pos(self):
+        """Return the current playback position in milliseconds."""
+        pass
+
+    def set_pos(self, pos):
+        """Set the playback position in milliseconds."""
         pass
 
 

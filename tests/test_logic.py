@@ -863,6 +863,17 @@ def test_editor_restore_session_invalid_mode():
     ed.select_mode.assert_not_called()
 
 
+def test_editor_restore_session_non_string_mode():
+    """
+    A corrupt session whose mode is not a string must fall back to
+    Python mode instead of crashing on startup.
+    """
+    ed = mocked_editor("python")
+    with generate_session(mode=["python"]):
+        ed.restore_session()
+    assert ed.mode == "python"
+
+
 def test_editor_restore_session_no_session_file():
     """
     If there's no prior session file (such as upon first start) then simply

@@ -129,7 +129,10 @@ setup(
     python_requires=">=3.5,<3.9",
     install_requires=install_requires,
     extras_require=extras_require,
-    package_data={"mu.wheels": ["*.whl", "*.zip"]},
+    package_data={
+        "mu.wheels": ["*.whl", "*.zip"],
+        "mu.interface": ["mu_pgzero_globals.py"],
+    },
     include_package_data=True,
     zip_safe=False,
     classifiers=[

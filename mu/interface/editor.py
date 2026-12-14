@@ -181,7 +181,8 @@ class EditorPane(QsciScintilla):
         self.signature_engine = get_signatures
         self._completion_mode = "python"
         self._venv_root = None
-        self._generation = 0
+        self._completion_generation = 0
+        self._signature_generation = 0
         self._completion_items = []
         self._current_signature = None
         self._last_completion_request = None
@@ -366,10 +367,16 @@ class EditorPane(QsciScintilla):
         before = line_text[match.start() - 1] if match.start() > 0 else ""
         return match.group(0), before == "."
 
-    def _inside_call(self, line_text, column):
-        """Simple backwards paren scan: is the cursor inside a call?"""
+    def _inside_call_at_cursor(self):
+        """
+        Simple backwards paren scan over the whole document text
+        before the cursor: is the cursor inside a call's parens?
+        (String/comment contents are not treated specially.)
+        """
+        line, column = self.getCursorPosition()
+        pos = self.positionFromLineIndex(line, column)
         depth = 0
-        for char in reversed(line_text[:column]):
+        for char in reversed(self.text()[:pos]):
             if char == ")":
                 depth += 1
             elif char == "(":
@@ -406,6 +413,10 @@ class EditorPane(QsciScintilla):
                 event.accept()
                 return
             if key == Qt.Key_Escape:
+                # Invalidate any pending completion result and stop
+                # the debounce timer so the popup cannot resurrect.
+                self._completion_generation += 1
+                self._debounce.stop()
                 self.hide_completions()
                 event.accept()
                 return
@@ -438,13 +449,19 @@ class EditorPane(QsciScintilla):
             )
             if len(identifier) >= 2 or (after_dot and len(identifier) >= 1):
                 self._debounce.start()
-        if text in ("(", ",") and self._inside_call(line_text, column):
-            self._signature_debounce.start()
+        if text or event.key() in (Qt.Key_Backspace, Qt.Key_Delete):
+            # Refresh signature help while inside a call (including
+            # multi-line calls); also re-check when a signature is
+            # showing so leaving the call hides it via a None result.
+            if self._inside_call_at_cursor() or (
+                self._current_signature is not None
+            ):
+                self._signature_debounce.start()
 
     def _schedule_completion(self):
         """Ask the completion engine (in a worker thread) for items."""
-        self._generation += 1
-        generation = self._generation
+        self._completion_generation += 1
+        generation = self._completion_generation
         line, column = self.getCursorPosition()
         code = self.text()
         identifier, _ = self._identifier_before_cursor(
@@ -468,8 +485,8 @@ class EditorPane(QsciScintilla):
 
     def _schedule_signature(self):
         """Ask the engine (in a worker thread) for signature help."""
-        self._generation += 1
-        generation = self._generation
+        self._signature_generation += 1
+        generation = self._signature_generation
         line, column = self.getCursorPosition()
         runnable = _CompletionRunnable(
             generation,
@@ -492,7 +509,7 @@ class EditorPane(QsciScintilla):
         Apply a worker's completion result if it is still current;
         fall back to document words when Jedi returned nothing.
         """
-        if not should_apply_result(generation, self._generation):
+        if not should_apply_result(generation, self._completion_generation):
             return
         if not items and self._last_completion_request:
             code, prefix = self._last_completion_request
@@ -504,7 +521,7 @@ class EditorPane(QsciScintilla):
 
     def _apply_signature(self, generation, info):
         """Apply a worker's signature result if it is still current."""
-        if not should_apply_result(generation, self._generation):
+        if not should_apply_result(generation, self._signature_generation):
             return
         self._current_signature = info
         show = getattr(self, "show_signature", None)
@@ -655,6 +672,10 @@ class EditorPane(QsciScintilla):
 
     def focusOutEvent(self, event):
         """Hide completion UI when the editor loses focus."""
+        self._completion_generation += 1
+        self._signature_generation += 1
+        self._debounce.stop()
+        self._signature_debounce.stop()
         self.hide_completions()
         QToolTip.hideText()
         super().focusOutEvent(event)

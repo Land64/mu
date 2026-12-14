@@ -866,7 +866,7 @@ class Editor(QObject):
         self._view.set_theme(self.theme)
         if "mode" in old_session:
             old_mode = old_session["mode"]
-            if old_mode in self.modes:
+            if isinstance(old_mode, str) and old_mode in self.modes:
                 self.mode = old_session["mode"]
             else:
                 # Unknown mode (removed, or from an old version):
