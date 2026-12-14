@@ -13,6 +13,7 @@ from mu.app import (
     run,
     setup_logging,
     setup_exception_handler,
+    setup_modes,
     AnimatedSplash,
     StartupWorker,
     vlogger,
@@ -524,3 +525,12 @@ def test_running_twice_after_generic_exception():
     test_only_running_once()
     # clear browser launch suppression env flag
     os.environ.pop("MU_SUPPRESS_CRASH_REPORT_FORM", "")
+
+
+def test_setup_modes_only_kept_modes():
+    """
+    The fork only ships Python and Pygame Zero modes, plus the
+    Debugger as Python mode's internal feature.
+    """
+    modes = setup_modes(mock.MagicMock(), mock.MagicMock())
+    assert set(modes) == {"python", "pygamezero", "debugger"}

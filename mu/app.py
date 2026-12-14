@@ -49,16 +49,8 @@ from .interface import Window
 from .resources import load_icon, load_movie, load_pixmap
 from .modes import (
     PythonMode,
-    CircuitPythonMode,
-    MicrobitMode,
     DebugMode,
     PyGameZeroMode,
-    ESPMode,
-    WebMode,
-    PyboardMode,
-    LegoMode,
-    PicoMode,
-    SnekMode,
 )
 from .interface.themes import NIGHT_STYLE, DAY_STYLE, CONTRAST_STYLE
 from . import settings
@@ -253,16 +245,8 @@ def setup_modes(editor, view):
     """
     return {
         "python": PythonMode(editor, view),
-        "snek": SnekMode(editor, view),
-        "circuitpython": CircuitPythonMode(editor, view),
-        "microbit": MicrobitMode(editor, view),
-        "esp": ESPMode(editor, view),
-        "web": WebMode(editor, view),
-        "pyboard": PyboardMode(editor, view),
         "debugger": DebugMode(editor, view),
         "pygamezero": PyGameZeroMode(editor, view),
-        "lego": LegoMode(editor, view),
-        "pico": PicoMode(editor, view),
     }
 
 

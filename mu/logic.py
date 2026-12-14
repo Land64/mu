@@ -907,8 +907,9 @@ class Editor(QObject):
             if old_mode in self.modes:
                 self.mode = old_session["mode"]
             else:
-                # Unknown mode (perhaps an old version?)
-                self.select_mode(None)
+                # Unknown mode (removed, or from an old version):
+                # fall back to Python mode.
+                self.mode = "python"
         else:
             # So ask for the desired mode.
             self.select_mode(None)
@@ -1542,7 +1543,12 @@ class Editor(QObject):
             "Showing available modes: {}".format(list(self.modes.keys()))
         )
         self.selecting_mode = True  # Flag to stop auto-detection of modes.
-        new_mode = self._view.select_mode(self.modes, self.mode)
+        picker_modes = {
+            name: mode
+            for name, mode in self.modes.items()
+            if not mode.is_debugger
+        }
+        new_mode = self._view.select_mode(picker_modes, self.mode)
         self.selecting_mode = False
         if new_mode and new_mode != self.mode:
             logger.info("New mode selected: {}".format(new_mode))

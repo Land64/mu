@@ -933,15 +933,16 @@ def test_editor_restore_session_missing_files():
 
 def test_editor_restore_session_invalid_mode():
     """
-    As Mu's modes are added and/or renamed, invalid mode names may need to be
-    ignored (this happens regularly when changing versions when developing
-    Mu itself).
+    A saved session naming a mode that no longer exists (e.g. a mode
+    removed in this fork) falls back to Python mode instead of
+    opening the mode picker.
     """
-    valid_mode, invalid_mode = "python", uuid.uuid1().hex
+    valid_mode, invalid_mode = "python", "microbit"
     ed = mocked_editor(valid_mode)
     with generate_session(mode=invalid_mode):
         ed.restore_session()
-    ed.select_mode.assert_called_once_with(None)
+    assert ed.mode == "python"
+    ed.select_mode.assert_not_called()
 
 
 def test_editor_restore_session_no_session_file():
@@ -2384,17 +2385,22 @@ def test_sync_package_state():
 
 def test_select_mode():
     """
-    It's possible to select and update to a new mode.
+    It's possible to select and update to a new mode. The internal
+    debugger mode is never offered in the picker.
     """
     view = mock.MagicMock()
     view.select_mode.return_value = "foo"
     mode = mock.MagicMock()
     mode.is_debugger = False
+    debug_mode = mock.MagicMock()
+    debug_mode.is_debugger = True
     ed = mu.logic.Editor(view)
-    ed.modes = {"python": mode}
+    ed.modes = {"python": mode, "debugger": debug_mode}
     ed.change_mode = mock.MagicMock()
     ed.select_mode(None)
     assert view.select_mode.call_count == 1
+    picker_modes = view.select_mode.call_args[0][0]
+    assert set(picker_modes) == {"python"}
     ed.change_mode.assert_called_once_with("foo")
 
 
