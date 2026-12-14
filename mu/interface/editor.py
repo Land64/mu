@@ -387,8 +387,8 @@ class EditorPane(QsciScintilla):
 
     def keyPressEvent(self, event):
         """
-        While the completion popup is visible, Up/Down navigate and
-        Enter/Tab accept / Esc dismisses. Otherwise let QScintilla
+        While the completion popup is visible, Up/Down navigate, Tab
+        accepts, and Enter/Esc dismiss. Otherwise let QScintilla
         handle the key first (existing behaviour), then schedule
         Jedi completion/signature requests triggered by the key just
         typed.
@@ -402,7 +402,7 @@ class EditorPane(QsciScintilla):
                 self._completion_list.setCurrentRow(row)
                 event.accept()
                 return
-            if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab):
+            if key == Qt.Key_Tab:
                 if 0 <= self._completion_list.currentRow() < len(
                     self._completion_items
                 ):
@@ -412,6 +412,13 @@ class EditorPane(QsciScintilla):
                     self.accept_completion_item(item)
                 event.accept()
                 return
+            if key in (Qt.Key_Return, Qt.Key_Enter):
+                # Enter must insert a newline: dismiss the popup
+                # (invalidating any pending result) and fall through
+                # to normal editor handling below.
+                self._completion_generation += 1
+                self._debounce.stop()
+                self.hide_completions()
             if key == Qt.Key_Escape:
                 # Invalidate any pending completion result and stop
                 # the debounce timer so the popup cannot resurrect.

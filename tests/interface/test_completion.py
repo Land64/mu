@@ -249,6 +249,31 @@ def test_screen_draw_textbox_signature_lists_args(tmp_path):
     assert "lineheight" in sig.signature
 
 
+def test_tab_accepts_completion_enter_inserts_newline():
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtTest import QTest
+
+    pane = EditorPane(None, "screen.")
+    pane.resize(600, 400)
+    pane.show()
+    pane.setFocus()
+    pane.setCursorPosition(0, 7)
+    item = CompletionItem("fill", "fill", "function", "m", "", "", "")
+    pane.show_completions([item])
+    assert pane._completion_popup_visible()
+    QTest.keyClick(pane, Qt.Key_Tab)
+    assert pane.text() == "screen.fill"
+    assert not pane._completion_popup_visible()
+
+    pane.setText("screen.")
+    pane.setCursorPosition(0, 7)
+    pane.show_completions([item])
+    assert pane._completion_popup_visible()
+    QTest.keyClick(pane, Qt.Key_Return)
+    assert pane.text().replace("\r\n", "\n") == "screen.\n"
+    assert not pane._completion_popup_visible()
+
+
 def test_format_signature_html_escapes_params():
     info = SignatureInfo("f", "f(x<1, y)", ("x<1", "y"), 0, "")
     out = format_signature_html(info)
