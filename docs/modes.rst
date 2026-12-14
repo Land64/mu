@@ -25,36 +25,6 @@ Python 3 debugger, which can only be accessed from the standard Python 3 mode.
 Mu contains the following modes, although it is very easy to add more (the
 images below are used with permission, see :doc:`copyright`).
 
-Adafruit Mode
-+++++++++++++
-
-.. image:: circuit_playground.jpg
-
-`Adafruit <http://adafruit.com/>`_ make extraordinarily awesome boards for
-embedded development. Many of these boards run Adafruit's own flavour of 
-`MicroPython <http://micropython.org/>`_ called
-`CircuitPython <https://www.adafruit.com/circuitpython>`_.
-
-The Adafruit mode
-inherits from a base MicroPython mode that provides USB/serial connectivity to
-the board. Because source code is stored directly on the Adafruit boards,
-this mode ensures that filesystem based operations actually happen on the
-connected device. If no such device is found, the mode will warn you.
-
-BBC micro:bit Mode
-++++++++++++++++++
-
-.. image:: microbit.png 
-
-The `BBC micro:bit <http://microbit.org/>`_ is a small computing device for
-young coders that is capable of running MicroPython. Mu was originally created
-as volunteer led effort as part of the Python Software Foundation's
-contribution to the project.
-
-Just like the Adafruit mode, micro:bit mode inherits from a base MicroPython
-mode so there's a REPL based interface to the device. It also provides
-functionality to "flash" (i.e. copy) your code onto the device and a simple
-user interface to the simple file system on the device.
 
 Pygame Zero / PyGame Mode
 +++++++++++++++++++++++++

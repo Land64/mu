@@ -11,39 +11,39 @@ import mu.interface.editor
 
 
 @pytest.fixture
-def microbit():
+def device():
     """
-    Fixture for easy setup of microbit device in tests
+    Fixture for easy setup of device device in tests
     """
-    microbit = mu.logic.Device(
+    device = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM1",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
+        "Test device",
+        "device",
         None,
     )
-    return microbit
+    return device
 
 
 @pytest.fixture
-def adafruit_feather():
+def other_device():
     """
     Fixture for easy setup of adafruit feather device in tests
     """
-    adafruit_feather = mu.logic.Device(
+    other_device = mu.logic.Device(
         0x239A,
         0x800B,
         "COM1",
         123456,
         "ARM",
-        "CircuitPython",
-        "circuitpython",
+        "TestMode",
+        "testmode",
         "Adafruit Feather",
     )
-    return adafruit_feather
+    return other_device
 
 
 def test_device_selector_device_changed_to_none():
@@ -69,38 +69,38 @@ def test_device_selector_selected_device_w_no_devices():
     assert device is None
 
 
-def test_device_selector_device_changed(microbit, adafruit_feather):
+def test_device_selector_device_changed(device, other_device):
     """
     Test that device_changed signals are emitted, when the user
     changes device.
     """
     device_selector = mu.interface.main.DeviceSelector()
     device_selector.device_changed = mock.MagicMock()
-    device_list = [microbit, adafruit_feather]
+    device_list = [device, other_device]
     device_selector.selector.model = mock.MagicMock(return_value=device_list)
     device_selector._device_changed(0)
-    device_selector.device_changed.emit.assert_called_once_with(microbit)
+    device_selector.device_changed.emit.assert_called_once_with(device)
     device_selector._device_changed(1)
-    device_selector.device_changed.emit.assert_called_with(adafruit_feather)
+    device_selector.device_changed.emit.assert_called_with(other_device)
 
 
-def test_DeviceSelector_device_connected(microbit):
+def test_DeviceSelector_device_connected(device):
     """
     Test that _update_view is called when a device connects
     """
     device_selector = mu.interface.main.DeviceSelector()
     device_selector._update_view = mock.MagicMock()
-    device_selector.device_connected(microbit)
+    device_selector.device_connected(device)
     device_selector._update_view.assert_called_once_with()
 
 
-def test_DeviceSelector_device_disconnected(microbit):
+def test_DeviceSelector_device_disconnected(device):
     """
     Test that _update_view is called when a device disconnects
     """
     device_selector = mu.interface.main.DeviceSelector()
     device_selector._update_view = mock.MagicMock()
-    device_selector.device_disconnected(microbit)
+    device_selector.device_disconnected(device)
     device_selector._update_view.assert_called_once_with()
 
 

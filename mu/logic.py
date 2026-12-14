@@ -827,16 +827,6 @@ class Editor(QObject):
         if not os.path.exists(music_path):
             logger.debug("Creating directory: {}".format(music_path))
             os.makedirs(music_path)
-        # Ensure Web based assets are copied over.
-        template_path = os.path.join(wd, "templates")
-        static_path = os.path.join(wd, "static")
-        if not os.path.exists(template_path):
-            logger.debug("Creating directory: {}".format(template_path))
-            shutil.copytree(path("templates", "web/"), template_path)
-        if not os.path.exists(static_path):
-            logger.debug("Creating directory: {}".format(static_path))
-            shutil.copytree(path("static", "web/"), static_path)
-            # Copy all the static directories.
         # Start the timer to poll every second for an attached or removed
         # USB device.
         self._view.set_usb_checker(1, self.connected_devices.check_usb)

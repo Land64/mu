@@ -1,6 +1,15 @@
 Release History
 ---------------
 
+Unreleased
+==========
+
+This fork of Mu is stripped down to two modes: standard Python 3 and
+Pygame Zero. The Adafruit/CircuitPython, BBC micro:bit, ESP, web, PyBoard,
+Lego, Pico and Snek modes — and everything only they used, including their
+tests and resources — have been removed. The visual debugger remains
+available from Python mode.
+
 1.2.2
 =====
 

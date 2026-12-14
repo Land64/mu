@@ -2146,58 +2146,58 @@ def test_StatusBar_set_mode():
 
 
 @pytest.fixture
-def microbit():
+def device():
     """
-    Fixture for easy setup of microbit device in tests
+    Fixture for easy setup of device device in tests
     """
-    microbit = mu.logic.Device(
+    device = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM1",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
+        "Test device",
+        "device",
         None,
     )
-    return microbit
+    return device
 
 
 @pytest.fixture
-def adafruit_feather():
+def other_device():
     """
     Fixture for easy setup of adafruit feather device in tests
     """
-    adafruit_feather = mu.logic.Device(
+    other_device = mu.logic.Device(
         0x239A,
         0x800B,
         "COM1",
         123456,
         "ARM",
-        "CircuitPython",
-        "circuitpython",
+        "TestMode",
+        "testmode",
         "Adafruit Feather",
     )
-    return adafruit_feather
+    return other_device
 
 
-def test_StatusBar_device_connected_microbit(microbit):
+def test_StatusBar_device_connected_device(device):
     """
     Test that a message is displayed when a new device is connected
     (with no board_name set)
     """
     sb = mu.interface.main.StatusBar()
     sb.set_message = mock.MagicMock()
-    sb.device_connected(microbit)
+    sb.device_connected(device)
     assert sb.set_message.call_count == 1
 
 
-def test_StatusBar_device_connected_adafruit_feather(adafruit_feather):
+def test_StatusBar_device_connected_adafruit_feather(other_device):
     """
     Test that a message is displayed when a new device is connected
     (with board_name set)
     """
     sb = mu.interface.main.StatusBar()
     sb.set_message = mock.MagicMock()
-    sb.device_connected(adafruit_feather)
+    sb.device_connected(other_device)
     assert sb.set_message.call_count == 1

@@ -221,48 +221,48 @@ def test_CONSTANTS():
 
 
 @pytest.fixture
-def microbit_com1():
-    microbit = mu.logic.Device(
+def device_com1():
+    device = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM1",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    return microbit
+    return device
 
 
 @pytest.fixture
-def microbit_com2():
-    microbit = mu.logic.Device(
+def device_com2():
+    device = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM2",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    return microbit
+    return device
 
 
 @pytest.fixture
-def adafruit_feather():
-    adafruit_feather = mu.logic.Device(
+def other_device():
+    other_device = mu.logic.Device(
         0x239A,
         0x800B,
         "COM1",
         123456,
         "ARM",
-        "CircuitPython",
-        "circuitpython",
+        "TestMode",
+        "testmode",
         "Adafruit Feather",
     )
-    return adafruit_feather
+    return other_device
 
 
 @pytest.fixture
@@ -629,114 +629,114 @@ def test_MuFlakeCodeReporter_flake_un_matched():
     assert r.log[0]["message"] == "something went wrong"
 
 
-def test_device__init(adafruit_feather):
-    assert adafruit_feather.vid == 0x239A
-    assert adafruit_feather.pid == 0x800B
-    assert adafruit_feather.port == "COM1"
-    assert adafruit_feather.serial_number == 123456
-    assert adafruit_feather.manufacturer == "ARM"
-    assert adafruit_feather.long_mode_name == "CircuitPython"
-    assert adafruit_feather.short_mode_name == "circuitpython"
-    assert adafruit_feather.board_name == "Adafruit Feather"
+def test_device__init(other_device):
+    assert other_device.vid == 0x239A
+    assert other_device.pid == 0x800B
+    assert other_device.port == "COM1"
+    assert other_device.serial_number == 123456
+    assert other_device.manufacturer == "ARM"
+    assert other_device.long_mode_name == "TestMode"
+    assert other_device.short_mode_name == "testmode"
+    assert other_device.board_name == "Adafruit Feather"
 
 
-def test_device_name(esp_device, adafruit_feather):
+def test_device_name(esp_device, other_device):
     """
     Test that devices without a boardname (such as the esp_device),
     are the long mode name with " compatible" appended
     """
     assert esp_device.name == "ESP MicroPython compatible"
-    assert adafruit_feather.name == "Adafruit Feather"
+    assert other_device.name == "Adafruit Feather"
 
 
-def test_device_equality(microbit_com1):
-    assert microbit_com1 == microbit_com1
+def test_device_equality(device_com1):
+    assert device_com1 == device_com1
 
 
-def test_device_inequality(microbit_com1, microbit_com2):
-    assert microbit_com1 != microbit_com2
+def test_device_inequality(device_com1, device_com2):
+    assert device_com1 != device_com2
 
 
-def test_device_ordering_lt(microbit_com1, adafruit_feather):
-    assert adafruit_feather < microbit_com1
+def test_device_ordering_lt(device_com1, other_device):
+    assert other_device < device_com1
 
 
-def test_device_ordering_gt(microbit_com1, adafruit_feather):
-    assert microbit_com1 > adafruit_feather
+def test_device_ordering_gt(device_com1, other_device):
+    assert device_com1 > other_device
 
 
-def test_device_ordering_le(microbit_com1, adafruit_feather):
-    assert adafruit_feather <= microbit_com1
+def test_device_ordering_le(device_com1, other_device):
+    assert other_device <= device_com1
 
 
-def test_device_ordering_ge(microbit_com1, adafruit_feather):
-    assert microbit_com1 >= adafruit_feather
+def test_device_ordering_ge(device_com1, other_device):
+    assert device_com1 >= other_device
 
 
-def test_device_to_string(adafruit_feather):
+def test_device_to_string(other_device):
     assert (
-        str(adafruit_feather)
+        str(other_device)
         == "Adafruit Feather on COM1 (VID: 0x239A, PID: 0x800B)"
     )
 
 
-def test_device_hash(microbit_com1, microbit_com2):
-    assert hash(microbit_com1) == hash(microbit_com1)
-    assert hash(microbit_com1) != hash(microbit_com2)
+def test_device_hash(device_com1, device_com2):
+    assert hash(device_com1) == hash(device_com1)
+    assert hash(device_com1) != hash(device_com2)
 
 
-def test_devicelist_index(microbit_com1):
+def test_devicelist_index(device_com1):
     modes = {}
     dl = mu.logic.DeviceList(modes)
-    dl.add_device(microbit_com1)
-    assert dl[0] == microbit_com1
+    dl.add_device(device_com1)
+    assert dl[0] == device_com1
 
 
-def test_devicelist_length(microbit_com1, microbit_com2):
+def test_devicelist_length(device_com1, device_com2):
     modes = {}
     dl = mu.logic.DeviceList(modes)
     assert len(dl) == 0
-    dl.add_device(microbit_com1)
+    dl.add_device(device_com1)
     assert len(dl) == 1
-    dl.add_device(microbit_com2)
+    dl.add_device(device_com2)
     assert len(dl) == 2
 
 
-def test_devicelist_rowCount(microbit_com1, microbit_com2):
+def test_devicelist_rowCount(device_com1, device_com2):
     modes = {}
     dl = mu.logic.DeviceList(modes)
     assert dl.rowCount(None) == 0
-    dl.add_device(microbit_com1)
+    dl.add_device(device_com1)
     assert dl.rowCount(None) == 1
-    dl.add_device(microbit_com2)
+    dl.add_device(device_com2)
     assert dl.rowCount(None) == 2
 
 
-def test_devicelist_data(microbit_com1, adafruit_feather):
+def test_devicelist_data(device_com1, other_device):
     modes = {}
     dl = mu.logic.DeviceList(modes)
-    dl.add_device(microbit_com1)
-    dl.add_device(adafruit_feather)
+    dl.add_device(device_com1)
+    dl.add_device(other_device)
     tooltip = dl.data(dl.index(0), Qt.ToolTipRole)
     display = dl.data(dl.index(0), Qt.DisplayRole)
-    assert display == adafruit_feather.name
-    assert tooltip == str(adafruit_feather)
+    assert display == other_device.name
+    assert tooltip == str(other_device)
     tooltip = dl.data(dl.index(1), Qt.ToolTipRole)
     display = dl.data(dl.index(1), Qt.DisplayRole)
-    assert display == microbit_com1.name
-    assert tooltip == str(microbit_com1)
+    assert display == device_com1.name
+    assert tooltip == str(device_com1)
 
 
 def test_devicelist_add_device_in_sorted_order(
-    microbit_com1, adafruit_feather
+    device_com1, other_device
 ):
     modes = {}
     dl = mu.logic.DeviceList(modes)
-    dl.add_device(microbit_com1)
-    assert dl[0] == microbit_com1
-    dl.add_device(adafruit_feather)
-    assert dl[0] == adafruit_feather
-    assert dl[1] == microbit_com1
+    dl.add_device(device_com1)
+    assert dl[0] == device_com1
+    dl.add_device(other_device)
+    assert dl[0] == other_device
+    assert dl[1] == device_com1
 
     xyz_device = mu.logic.Device(
         0x123B, 0x333A, "COM1", 123456, "ARM", "ESP Mode", "esp", "xyz"
@@ -745,20 +745,20 @@ def test_devicelist_add_device_in_sorted_order(
     assert dl[2] == xyz_device
 
 
-def test_devicelist_remove_device(microbit_com1, adafruit_feather):
+def test_devicelist_remove_device(device_com1, other_device):
     modes = {}
     dl = mu.logic.DeviceList(modes)
-    dl.add_device(microbit_com1)
+    dl.add_device(device_com1)
     assert len(dl) == 1
-    dl.remove_device(microbit_com1)
+    dl.remove_device(device_com1)
     assert len(dl) == 0
 
-    dl.add_device(microbit_com1)
-    dl.add_device(adafruit_feather)
+    dl.add_device(device_com1)
+    dl.add_device(other_device)
     assert len(dl) == 2
-    dl.remove_device(adafruit_feather)
+    dl.remove_device(other_device)
     assert len(dl) == 1
-    dl.remove_device(microbit_com1)
+    dl.remove_device(device_com1)
     assert len(dl) == 0
 
 
@@ -799,15 +799,12 @@ def test_editor_setup():
     mock_modes = {"python": mock_mode}
     with mock.patch("os.path.exists", return_value=False), mock.patch(
         "os.makedirs", return_value=None
-    ) as mkd, mock.patch("shutil.copy") as mock_shutil_copy, mock.patch(
-        "shutil.copytree"
-    ) as mock_shutil_copytree:
+    ) as mkd, mock.patch("shutil.copy") as mock_shutil_copy:
         e.setup(mock_modes)
         assert mkd.call_count == 5
         assert mkd.call_args_list[0][0][0] == "foo"
         asset_len = len(mu.logic.DEFAULT_IMAGES) + len(mu.logic.DEFAULT_SOUNDS)
         assert mock_shutil_copy.call_count == asset_len
-        assert mock_shutil_copytree.call_count == 2
     assert e.modes == mock_modes
     view.set_usb_checker.assert_called_once_with(
         1, e.connected_devices.check_usb
@@ -822,9 +819,9 @@ def test_editor_connect_to_status_bar():
     view = mock.MagicMock()
     e = mu.logic.Editor(view)
     mock_python_mode = mock.MagicMock()
-    mock_esp_mode = mock.MagicMock()
+    mock_other_mode = mock.MagicMock()
     mock_python_mode.workspace_dir.return_value = "foo"
-    mock_modes = {"python": mock_python_mode, "esp": mock_esp_mode}
+    mock_modes = {"python": mock_python_mode, "pygamezero": mock_other_mode}
     mock_device_selector = mock.MagicMock()
     with mock.patch("os.path.exists", return_value=False), mock.patch(
         "os.makedirs", return_value=None
@@ -858,7 +855,7 @@ def test_editor_restore_session_invalid_mode():
     removed in this fork) falls back to Python mode instead of
     opening the mode picker.
     """
-    valid_mode, invalid_mode = "python", "microbit"
+    valid_mode, invalid_mode = "python", "device"
     ed = mocked_editor(valid_mode)
     with generate_session(mode=invalid_mode):
         ed.restore_session()
@@ -1242,8 +1239,8 @@ def test_load_other_file():
     mock_mb.workspace_dir.return_value = "/fake/path"
     mock_mb.open_file.return_value = (file_content, os.linesep)
     mock_mb.file_extensions = ["hex"]
-    ed.modes = {"python": mock_py, "microbit": mock_mb}
-    ed.mode = "microbit"
+    ed.modes = {"python": mock_py, "pygamezero": mock_mb}
+    ed.mode = "pygamezero"
     with mock.patch("builtins.open", mock.mock_open()), mock.patch(
         "os.path.isfile", return_value=True
     ):
@@ -1278,7 +1275,7 @@ def test_load_other_file_change_mode():
     mock_mb.workspace_dir.return_value = "/fake/path"
     mock_mb.open_file.return_value = (file_content, os.linesep)
     mock_mb.file_extensions = ["hex"]
-    ed.modes = {"python": mock_py, "microbit": mock_mb}
+    ed.modes = {"python": mock_py, "pygamezero": mock_mb}
     ed.mode = "python"
     with mock.patch("builtins.open", mock.mock_open()), mock.patch(
         "os.path.isfile", return_value=True
@@ -1308,8 +1305,8 @@ def test_load_other_file_with_exception():
     mock_mb.workspace_dir.return_value = "/fake/path"
     mock_mb.open_file = mock.MagicMock(side_effect=Exception(":("))
     mock_mb.file_extensions = ["hex"]
-    ed.modes = {"microbit": mock_mb}
-    ed.mode = "microbit"
+    ed.modes = {"pygamezero": mock_mb}
+    ed.mode = "pygamezero"
     mock_open = mock.mock_open()
     with mock.patch("builtins.open", mock_open), mock.patch(
         "os.path.isfile", return_value=True
@@ -1938,7 +1935,7 @@ def test_quit_modified_ok():
     mock_debug_mode.is_debugger = True
     ed.modes = {
         "python": mock_mode,
-        "microbit": mock_mode,
+        "pygamezero": mock_mode,
         "debugger": mock_debug_mode,
     }
     ed.mode = "debugger"
@@ -1991,7 +1988,7 @@ def test_quit_save_tabs_with_paths():
     mock_mode = mock.MagicMock()
     mock_mode.workspace_dir.return_value = "foo/bar"
     mock_mode.get_hex_path.return_value = "foo/bar"
-    ed.modes = {"python": mock_mode, "microbit": mock_mode}
+    ed.modes = {"python": mock_mode, "pygamezero": mock_mode}
 
     with mock.patch.object(sys, "exit"):
         with mock.patch.object(mu.logic, "save_session") as mock_save_session:
@@ -2014,7 +2011,7 @@ def test_quit_save_theme():
     mock_mode = mock.MagicMock()
     mock_mode.workspace_dir.return_value = "foo/bar"
     mock_mode.get_hex_path.return_value = "foo/bar"
-    ed.modes = {"python": mock_mode, "microbit": mock_mode}
+    ed.modes = {"python": mock_mode, "pygamezero": mock_mode}
 
     with mock.patch.object(sys, "exit"):
         with mock.patch.object(mu.logic, "save_session") as mock_save_session:
@@ -2038,7 +2035,7 @@ def test_quit_save_envars():
     mock_mode = mock.MagicMock()
     mock_mode.workspace_dir.return_value = "foo/bar"
     mock_mode.get_hex_path.return_value = "foo/bar"
-    ed.modes = {"python": mock_mode, "microbit": mock_mode}
+    ed.modes = {"python": mock_mode, "pygamezero": mock_mode}
     ed.envars = [["name1", "value1"], ["name2", "value2"]]
 
     with mock.patch.object(sys, "exit"):
@@ -2063,7 +2060,7 @@ def test_quit_save_zoom_level():
     mock_mode = mock.MagicMock()
     mock_mode.workspace_dir.return_value = "foo/bar"
     mock_mode.get_hex_path.return_value = "foo/bar"
-    ed.modes = {"python": mock_mode, "microbit": mock_mode}
+    ed.modes = {"python": mock_mode, "pygamezero": mock_mode}
 
     with mock.patch.object(sys, "exit"):
         with mock.patch.object(mu.logic, "save_session") as mock_save_session:
@@ -2090,7 +2087,7 @@ def test_quit_save_window_geometry():
     mock_mode = mock.MagicMock()
     mock_mode.workspace_dir.return_value = "foo/bar"
     mock_mode.get_hex_path.return_value = "foo/bar"
-    ed.modes = {"python": mock_mode, "microbit": mock_mode}
+    ed.modes = {"python": mock_mode, "pygamezero": mock_mode}
 
     with mock.patch.object(sys, "exit"):
         with mock.patch.object(mu.logic, "save_session") as mock_save_session:
@@ -2115,7 +2112,7 @@ def test_quit_calls_mode_stop():
     view.widgets = [w1]
     ed = mu.logic.Editor(view)
     ed.theme = "night"
-    ed.modes = {"python": mock.MagicMock(), "microbit": mock.MagicMock()}
+    ed.modes = {"python": mock.MagicMock(), "pygamezero": mock.MagicMock()}
     ed.mode = "python"
     mock_open = mock.MagicMock()
     mock_open.return_value.__enter__ = lambda s: s
@@ -2142,7 +2139,7 @@ def test_quit_calls_sys_exit(mocked_session):
     view.widgets = [w1]
     ed = mu.logic.Editor(view)
     ed.theme = "night"
-    ed.modes = {"python": mock.MagicMock(), "microbit": mock.MagicMock()}
+    ed.modes = {"python": mock.MagicMock(), "pygamezero": mock.MagicMock()}
     mock_open = mock.MagicMock()
     mock_open.return_value.__enter__ = lambda s: s
     mock_open.return_value.__exit__ = mock.Mock()
@@ -2290,8 +2287,8 @@ def test_change_mode():
     mode.actions.return_value = [
         {"name": "name", "handler": "handler", "shortcut": "Ctrl+X"}
     ]
-    ed.modes = {"microbit": old_mode, "python": mode}
-    ed.mode = "microbit"
+    ed.modes = {"pygamezero": old_mode, "python": mode}
+    ed.mode = "pygamezero"
     ed.change_mode("python")
     # Check the old mode is closed properly.
     old_mode.remove_repl.assert_called_once_with()
@@ -2350,10 +2347,10 @@ def test_change_mode_reset_breakpoints():
     mode.has_debugger = False
     mode.is_debugger = False
     mode.save_timeout = 5
-    ed.modes = {"microbit": mode, "debug": mock.MagicMock()}
+    ed.modes = {"pygamezero": mode, "debug": mock.MagicMock()}
     ed.mode = "debug"
-    ed.change_mode("microbit")
-    assert ed.mode == "microbit"
+    ed.change_mode("pygamezero")
+    assert ed.mode == "pygamezero"
     assert mock_tab.breakpoint_handles == set()
     mock_tab.reset_annotations.assert_called_once_with()
 
@@ -2369,15 +2366,15 @@ def test_change_mode_workspace_dir_exception():
     mode.workspace_dir = mock.MagicMock(side_effect=ValueError("Some error."))
     python_mode = mock.MagicMock()
     ed.modes = {
-        "circuitpython": mode,
+        "pygamezero": mode,
         "python": python_mode,
         "debug": mock.MagicMock(),
     }
     ed.mode = "debug"
     with mock.patch("mu.logic.logger.error") as mock_error:
-        ed.change_mode("circuitpython")
+        ed.change_mode("pygamezero")
         assert mock_error.call_count == 1
-    assert ed.mode == "circuitpython"
+    assert ed.mode == "pygamezero"
     python_mode.workspace_dir.assert_called_once_with()
 
 
@@ -2399,7 +2396,7 @@ def test_autosave():
     )
 
 
-def test_check_usb(microbit_com1):
+def test_check_usb(device_com1):
     """
     Ensure the check_usb callback actually checks for connected USB devices.
     """
@@ -2408,16 +2405,16 @@ def test_check_usb(microbit_com1):
     mode_py.runner = None
     mode_py.find_devices.return_value = []
     mode_mb = mock.MagicMock()
-    mode_mb.name = "BBC micro:bit"
-    mode_mb.find_devices.return_value = [microbit_com1]
-    modes = {"microbit": mode_mb, "python": mode_py}
+    mode_mb.name = "Test device"
+    mode_mb.find_devices.return_value = [device_com1]
+    modes = {"pygamezero": mode_mb, "python": mode_py}
     device_list = mu.logic.DeviceList(modes)
     device_list.device_connected = mock.MagicMock()
     device_list.check_usb()
-    device_list.device_connected.emit.assert_called_with(microbit_com1)
+    device_list.device_connected.emit.assert_called_with(device_com1)
 
 
-def test_check_usb_remove_disconnected_devices(microbit_com1):
+def test_check_usb_remove_disconnected_devices(device_com1):
     """
     Ensure that if a device is no longer connected, it is removed from
     the set of connected devices.
@@ -2425,7 +2422,7 @@ def test_check_usb_remove_disconnected_devices(microbit_com1):
     # No modes, so no devices should be detected
     modes = {}
     device_list = mu.logic.DeviceList(modes)
-    device_list.add_device(microbit_com1)
+    device_list.add_device(device_com1)
     device_list.check_usb()
     assert len(device_list) == 0
 
@@ -2442,14 +2439,14 @@ def test_ask_to_change_mode_confirm():
     mode_py.name = "Python3"
     mode_py.runner = None
     mode_mb = mock.MagicMock()
-    mode_mb.name = "BBC micro:bit"
-    ed.modes = {"microbit": mode_mb, "python": mode_py}
-    ed.ask_to_change_mode("microbit", "python", "New device detected")
+    mode_mb.name = "Test device"
+    ed.modes = {"pygamezero": mode_mb, "python": mode_py}
+    ed.ask_to_change_mode("pygamezero", "python", "New device detected")
     assert view.show_confirmation.called
-    ed.change_mode.assert_called_once_with("microbit")
+    ed.change_mode.assert_called_once_with("pygamezero")
 
 
-def test_ask_to_change_mode_cancel(adafruit_feather):
+def test_ask_to_change_mode_cancel(other_device):
     """
     Ensure the ask_to_change_mode doesn't change mode if confirmation cancelled
     by user.
@@ -2462,14 +2459,14 @@ def test_ask_to_change_mode_cancel(adafruit_feather):
     mode_py.name = "Python3"
     mode_py.runner = None
     mode_cp = mock.MagicMock()
-    mode_cp.name = "CircuitPlayground"
-    ed.modes = {"circuitplayground": mode_cp, "python": mode_py}
+    mode_cp.name = "OtherMode"
+    ed.modes = {"pygamezero": mode_cp, "python": mode_py}
     ed.ask_to_change_mode(mode_cp, mode_py, "New device detected")
     assert view.show_confirmation.called
     ed.change_mode.assert_not_called()
 
 
-def test_ask_to_change_mode_already_in_mode(microbit_com1):
+def test_ask_to_change_mode_already_in_mode(device_com1):
     """
     Ensure the ask_to_change_mode doesn't ask to change mode if already
     selected.
@@ -2479,19 +2476,19 @@ def test_ask_to_change_mode_already_in_mode(microbit_com1):
     ed = mu.logic.Editor(view)
     ed.change_mode = mock.MagicMock()
     mode_mb = mock.MagicMock()
-    mode_mb.name = "BBC micro:bit"
-    mode_mb.find_devices.return_value = [microbit_com1]
+    mode_mb.name = "Test device"
+    mode_mb.find_devices.return_value = [device_com1]
     mode_cp = mock.MagicMock()
     mode_cp.find_devices.return_value = []
-    ed.modes = {"microbit": mode_mb, "circuitplayground": mode_cp}
-    ed.mode = "microbit"
+    ed.modes = {"pygamezero": mode_mb, "pygamezero": mode_cp}
+    ed.mode = "pygamezero"
     ed.show_status_message = mock.MagicMock()
     ed.ask_to_change_mode(mode_mb, mode_mb, "New device detected")
     view.show_confirmation.assert_not_called()
     ed.change_mode.assert_not_called()
 
 
-def test_ask_to_change_mode_currently_running_code(microbit_com1):
+def test_ask_to_change_mode_currently_running_code(device_com1):
     """
     Ensure the ask_to_check_mode doesn't ask to change mode if the current mode
     is running code.
@@ -2505,16 +2502,16 @@ def test_ask_to_change_mode_currently_running_code(microbit_com1):
     mode_py.runner = True
     mode_py.find_device.return_value = []
     mode_mb = mock.MagicMock()
-    mode_mb.name = "BBC micro:bit"
-    mode_mb.find_devices.return_value = [microbit_com1]
-    ed.modes = {"microbit": mode_mb, "python": mode_py}
+    mode_mb.name = "Test device"
+    mode_mb.find_devices.return_value = [device_com1]
+    ed.modes = {"pygamezero": mode_mb, "python": mode_py}
     ed.show_status_message = mock.MagicMock()
     ed.ask_to_change_mode(mode_mb, mode_py, "New device detected")
     view.show_confirmation.assert_not_called()
     ed.change_mode.assert_not_called()
 
 
-def test_ask_to_change_mode_when_selecting_mode_is_silent(adafruit_feather):
+def test_ask_to_change_mode_when_selecting_mode_is_silent(other_device):
     """
     Ensure ask_to_change_mode doesn't ask to change mode if the user has
     the mode selection dialog active (indicated by the selecting_mode flag).
@@ -2528,29 +2525,29 @@ def test_ask_to_change_mode_when_selecting_mode_is_silent(adafruit_feather):
     mode_py.runner = None
     mode_py.find_devices.return_value = []
     mode_cp = mock.MagicMock()
-    mode_cp.name = "CircuitPlayground"
-    mode_cp.find_devices.return_value = [adafruit_feather]
-    ed.modes = {"circuitplayground": mode_cp, "python": mode_py}
+    mode_cp.name = "OtherMode"
+    mode_cp.find_devices.return_value = [other_device]
+    ed.modes = {"pygamezero": mode_cp, "python": mode_py}
     ed.selecting_mode = True
     ed.ask_to_change_mode(mode_cp, mode_py, "New device detected")
     assert view.show_confirmation.call_count == 0
     ed.change_mode.assert_not_called()
 
 
-def test_device_changed(microbit_com1, adafruit_feather):
+def test_device_changed(device_com1, other_device):
     view = mock.MagicMock()
     ed = mu.logic.Editor(view)
     ed.ask_to_change_mode = mock.MagicMock()
-    ed.device_changed(adafruit_feather)
+    ed.device_changed(other_device)
     ed.ask_to_change_mode.assert_called_once_with(
-        "circuitpython",
-        "CircuitPython",
+        "testmode",
+        "TestMode",
         "Detected new Adafruit Feather device.",
     )
-    assert ed.current_device == adafruit_feather
-    ed.device_changed(microbit_com1)
+    assert ed.current_device == other_device
+    ed.device_changed(device_com1)
     assert ed.ask_to_change_mode.call_count == 2
-    assert ed.current_device == microbit_com1
+    assert ed.current_device == device_com1
 
 
 def test_show_status_message():
@@ -3360,16 +3357,16 @@ def test_check_tidy_check_short_line():
     assert tab.text.return_value == long_list
 
 
-def test_device_init(microbit_com1):
+def test_device_init(device_com1):
     """
     Test that all properties are set properly and can be read.
     """
-    assert microbit_com1.vid == 0x0D28
-    assert microbit_com1.pid == 0x0204
-    assert microbit_com1.port == "COM1"
-    assert microbit_com1.serial_number == 123456
-    assert microbit_com1.long_mode_name == "BBC micro:bit"
-    assert microbit_com1.short_mode_name == "microbit"
+    assert device_com1.vid == 0x0D28
+    assert device_com1.pid == 0x0204
+    assert device_com1.port == "COM1"
+    assert device_com1.serial_number == 123456
+    assert device_com1.long_mode_name == "Test device"
+    assert device_com1.short_mode_name == "device"
 
 
 def test_device_with_no_board_name_is_mode_name(esp_device):
@@ -3380,72 +3377,72 @@ def test_device_with_no_board_name_is_mode_name(esp_device):
     assert esp_device.name == "ESP MicroPython compatible"
 
 
-def test_com1_equality(microbit_com1):
+def test_com1_equality(device_com1):
     """
     Test that two separate Device-objects representing the same device
     are recognized as equal.
     """
-    identical_microbit_com1 = mu.logic.Device(
+    identical_device_com1 = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM1",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    assert microbit_com1 == identical_microbit_com1
+    assert device_com1 == identical_device_com1
 
 
-def test_com1_not_equal_on_different_ports(microbit_com1):
+def test_com1_not_equal_on_different_ports(device_com1):
     """
     Test that if two otherwise identical devices differ on the port, they
     are not recognized as being equal.
     """
-    microbit_com2 = mu.logic.Device(
+    device_com2 = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM2",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    assert microbit_com1 != microbit_com2
+    assert device_com1 != device_com2
 
 
-def test_com1_hash_equality(microbit_com1):
+def test_com1_hash_equality(device_com1):
     """
     Test that hash function returns the same for two identical Device-objects.
     """
-    identical_microbit_com1 = mu.logic.Device(
+    identical_device_com1 = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM1",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    assert hash(microbit_com1) == hash(identical_microbit_com1)
+    assert hash(device_com1) == hash(identical_device_com1)
 
 
-def test_com1_hash_not_equal_on_different_ports(microbit_com1):
+def test_com1_hash_not_equal_on_different_ports(device_com1):
     """
     Test that the hash function differs, when two otherwise identical
     devices are connected to two different ports.
     """
-    microbit_com2 = mu.logic.Device(
+    device_com2 = mu.logic.Device(
         0x0D28,
         0x0204,
         "COM2",
         123456,
         "ARM",
-        "BBC micro:bit",
-        "microbit",
-        "BBC micro:bit",
+        "Test device",
+        "device",
+        "Test device",
     )
-    assert hash(microbit_com1) != hash(microbit_com2)
+    assert hash(device_com1) != hash(device_com2)

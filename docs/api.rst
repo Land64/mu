@@ -116,28 +116,12 @@ API autocomplete and call tips can be found in the ``mu.modes.api`` namespace.
 .. automodule:: mu.modes.base
     :members:
 
-``mu.modes.circuitpython``
-++++++++++++++++++++++++++
-
-CircuitPython mode for Adafruit boards (and others).
-
-.. automodule:: mu.modes.circuitpython
-    :members:
-
 ``mu.modes.debugger``
 +++++++++++++++++++++
 
 The Python 3 debugger mode.
 
 .. automodule:: mu.modes.debugger
-    :members:
-
-``mu.modes.microbit``
-+++++++++++++++++++++
-
-The original BBC micro:bit mode.
-
-.. automodule:: mu.modes.microbit
     :members:
 
 ``mu.modes.pygamezero``
