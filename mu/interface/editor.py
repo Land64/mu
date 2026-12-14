@@ -29,8 +29,21 @@ from PyQt5.Qsci import (
     QsciAPIs,
     QsciLexerCSS,
 )
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import (
+    Qt,
+    QObject,
+    QRunnable,
+    QThreadPool,
+    QTimer,
+    pyqtSignal,
+)
 from PyQt5.QtWidgets import QApplication
+from mu.interface.completion import (
+    document_words,
+    get_completions,
+    get_signatures,
+    should_apply_result,
+)
 from mu.interface.themes import Font, DayTheme
 from mu.logic import NEWLINE
 
@@ -80,6 +93,41 @@ class CssLexer(QsciLexerCSS):
         return super().description(style)
 
 
+class _CompletionBridge(QObject):
+    """
+    Carries completion/signature results from worker threads back to
+    the editor widget (which lives on the GUI thread).
+    """
+
+    completions_ready = pyqtSignal(int, object)
+    signature_ready = pyqtSignal(int, object)
+
+
+class _CompletionRunnable(QRunnable):
+    """
+    Runs a completion engine call off the UI thread and emits the
+    result, tagged with its request generation, via the bridge.
+    """
+
+    def __init__(self, generation, func, args, bridge, is_signature=False):
+        super().__init__()
+        self._generation = generation
+        self._func = func
+        self._args = args
+        self._bridge = bridge
+        self._is_signature = is_signature
+
+    def run(self):
+        try:
+            result = self._func(*self._args)
+        except Exception:
+            result = None if self._is_signature else []
+        if self._is_signature:
+            self._bridge.signature_ready.emit(self._generation, result)
+        else:
+            self._bridge.completions_ready.emit(self._generation, result)
+
+
 class EditorPane(QsciScintilla):
     """
     Represents the text editor.
@@ -120,6 +168,28 @@ class EditorPane(QsciScintilla):
         else:
             self.lexer = PythonLexer()
         self.api = None
+        # Jedi completion state (see mu.interface.completion).
+        self.completion_engine = get_completions
+        self.signature_engine = get_signatures
+        self._completion_mode = "python"
+        self._venv_root = None
+        self._generation = 0
+        self._completion_items = []
+        self._current_signature = None
+        self._last_completion_request = None
+        self._completion_bridge = _CompletionBridge()
+        self._completion_bridge.completions_ready.connect(
+            self._apply_completions
+        )
+        self._completion_bridge.signature_ready.connect(self._apply_signature)
+        self._debounce = QTimer()
+        self._debounce.setSingleShot(True)
+        self._debounce.setInterval(200)
+        self._debounce.timeout.connect(self._schedule_completion)
+        self._signature_debounce = QTimer()
+        self._signature_debounce.setSingleShot(True)
+        self._signature_debounce.setInterval(200)
+        self._signature_debounce.timeout.connect(self._schedule_signature)
         self.has_annotations = False
         self.setModified(False)
         self.breakpoint_handles = set()
@@ -276,6 +346,133 @@ class EditorPane(QsciScintilla):
         for entry in api_definitions:
             self.api.add(entry)
         self.api.prepare()
+
+    def set_completion_context(self, mode, venv_root=None):
+        """
+        Tell the Jedi completion engine which mode context (and venv,
+        if any) completions should be computed against.
+        """
+        self._completion_mode = mode
+        self._venv_root = venv_root
+
+    def _identifier_before_cursor(self, line_text, column):
+        """Return (identifier, preceded_by_dot) ending at column."""
+        match = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", line_text[:column])
+        if not match:
+            return "", False
+        before = line_text[match.start() - 1] if match.start() > 0 else ""
+        return match.group(0), before == "."
+
+    def _inside_call(self, line_text, column):
+        """Simple backwards paren scan: is the cursor inside a call?"""
+        depth = 0
+        for char in reversed(line_text[:column]):
+            if char == ")":
+                depth += 1
+            elif char == "(":
+                if depth == 0:
+                    return True
+                depth -= 1
+        return False
+
+    def keyPressEvent(self, event):
+        """
+        Let QScintilla handle the key first (existing behaviour),
+        then schedule Jedi completion/signature requests triggered
+        by the key just typed.
+        """
+        super().keyPressEvent(event)
+        if (
+            event.key() == Qt.Key_Space
+            and event.modifiers() & Qt.ControlModifier
+        ):
+            self._schedule_completion()
+            return
+        text = event.text()
+        line, column = self.getCursorPosition()
+        line_text = self.text(line)
+        if text == ".":
+            self._debounce.start(0)
+        elif event.key() == Qt.Key_Backspace:
+            self._debounce.start()
+        elif text and (text[-1].isalnum() or text[-1] == "_"):
+            identifier, after_dot = self._identifier_before_cursor(
+                line_text, column
+            )
+            if len(identifier) >= 2 or (after_dot and len(identifier) >= 1):
+                self._debounce.start()
+        if text in ("(", ",") and self._inside_call(line_text, column):
+            self._signature_debounce.start()
+
+    def _schedule_completion(self):
+        """Ask the completion engine (in a worker thread) for items."""
+        self._generation += 1
+        generation = self._generation
+        line, column = self.getCursorPosition()
+        code = self.text()
+        identifier, _ = self._identifier_before_cursor(
+            self.text(line), column
+        )
+        self._last_completion_request = (code, identifier)
+        runnable = _CompletionRunnable(
+            generation,
+            self.completion_engine,
+            (
+                code,
+                self.path,
+                line + 1,
+                column,
+                self._completion_mode,
+                self._venv_root,
+            ),
+            self._completion_bridge,
+        )
+        QThreadPool.globalInstance().start(runnable)
+
+    def _schedule_signature(self):
+        """Ask the engine (in a worker thread) for signature help."""
+        self._generation += 1
+        generation = self._generation
+        line, column = self.getCursorPosition()
+        runnable = _CompletionRunnable(
+            generation,
+            self.signature_engine,
+            (
+                self.text(),
+                self.path,
+                line + 1,
+                column,
+                self._completion_mode,
+                self._venv_root,
+            ),
+            self._completion_bridge,
+            is_signature=True,
+        )
+        QThreadPool.globalInstance().start(runnable)
+
+    def _apply_completions(self, generation, items):
+        """
+        Apply a worker's completion result if it is still current;
+        fall back to document words when Jedi returned nothing.
+        """
+        if not should_apply_result(generation, self._generation):
+            return
+        if not items and self._last_completion_request:
+            code, prefix = self._last_completion_request
+            items = document_words(code, prefix)
+        self._completion_items = list(items or [])
+        show = getattr(self, "show_completions", None)
+        if callable(show):
+            show(self._completion_items)
+
+    def _apply_signature(self, generation, info):
+        """Apply a worker's signature result if it is still current."""
+        if not should_apply_result(generation, self._generation):
+            return
+        self._current_signature = info
+        show = getattr(self, "show_signature", None)
+        if callable(show):
+            show(info)
 
     def set_zoom(self, size="m"):
         """

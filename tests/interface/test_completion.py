@@ -3,10 +3,14 @@
 import mu.i18n  # noqa: F401  (installs gettext _ builtin, as other interface tests do)
 
 from mu.interface.completion import (
+    CompletionItem,
     SignatureInfo,
+    document_words,
     get_completions,
     get_signatures,
+    should_apply_result,
 )
+from mu.interface.editor import EditorPane
 
 
 def test_python_module_completion(tmp_path):
@@ -48,3 +52,31 @@ def test_signature_for_actor(tmp_path):
     code = "Actor('alien', (100, 100), "
     sig = get_signatures(code, str(tmp_path / "g.py"), 1, len(code), "pygamezero")
     assert sig is not None and sig.signature.startswith("Actor(image")
+
+
+def test_should_apply_result():
+    assert should_apply_result(3, 3) is True
+    assert should_apply_result(2, 3) is False
+
+
+def test_document_words_fallback():
+    items = document_words("alien velocity\nali", "ali")
+    names = [i.name for i in items]
+    assert "alien" in names
+    assert "velocity" not in names
+    assert all(i.kind == "word" for i in items)
+
+
+def test_editor_pane_completion_context_and_stale_results():
+    pane = EditorPane(None, "")
+    assert pane.completion_engine is get_completions
+    pane.set_completion_context("pygamezero", "/some/venv")
+    assert pane._completion_mode == "pygamezero"
+    assert pane._venv_root == "/some/venv"
+    item = CompletionItem("Actor", "Actor", "class", "m", "", "", "")
+    pane._apply_completions(pane._generation, [item])
+    assert pane._completion_items == [item]
+    # A stale generation must not overwrite current results.
+    stale = CompletionItem("Stale", "Stale", "class", "m", "", "", "")
+    pane._apply_completions(pane._generation - 1, [stale])
+    assert pane._completion_items == [item]
