@@ -54,6 +54,49 @@ def safe_short_path(path):
         return path
 
 
+def _host_python_executable(executable=None, frozen=False, frozen_dir=None):
+    """
+    Return the real Python interpreter to use for host subprocesses
+    (venv creation, kernel installation).
+
+    Normally that is sys.executable. Two cases need translating:
+
+    * Launched via pythonw.exe (windowed builds): prefer the sibling
+      python.exe, so subprocesses get a console interpreter.
+    * Frozen with PyInstaller (sys.frozen): sys.executable is the
+      app's own .exe, which cannot act as an interpreter. Prefer a
+      bundled python38\\python.exe (or python\\python.exe) shipped
+      next to the frozen executable / in PyInstaller's _MEIPASS dir.
+    """
+    if executable is None:
+        executable = sys.executable
+    if frozen:
+        bases = []
+        if frozen_dir:
+            bases.append(frozen_dir)
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            bases.append(meipass)
+        exe_dir = os.path.dirname(os.path.abspath(executable))
+        if exe_dir not in bases:
+            bases.append(exe_dir)
+        for base in bases:
+            for candidate in (
+                os.path.join(base, "python38", "python.exe"),
+                os.path.join(base, "python", "python.exe"),
+            ):
+                if os.path.isfile(candidate):
+                    return candidate
+        return executable
+    if os.path.basename(executable).lower() == "pythonw.exe":
+        sibling = os.path.join(
+            os.path.dirname(executable), "python.exe"
+        )
+        if os.path.isfile(sibling):
+            return sibling
+    return executable
+
+
 class VirtualEnvironmentError(Exception):
     def __init__(self, message):
         self.message = message
@@ -883,16 +926,21 @@ class VirtualEnvironment(object):
         logger.info("Creating virtualenv: {}".format(self.path))
         logger.info("Virtualenv name: {}".format(self.name))
 
+        # A frozen/pythonw launcher exe is not itself a Python
+        # interpreter; resolve the bundled/sibling python.exe instead.
+        host_python = _host_python_executable(
+            frozen=getattr(sys, "frozen", False)
+        )
         env = dict(os.environ)
         args = filter(
             None,
             (
-                safe_short_path(sys.executable),
+                safe_short_path(host_python),
                 "-I",
                 "-m",
                 "virtualenv",
                 "-p",
-                safe_short_path(sys.executable),
+                safe_short_path(host_python),
                 "-q",
                 "" if self._is_windows else "--symlinks",
                 self.path,
@@ -902,13 +950,13 @@ class VirtualEnvironment(object):
         if ok:
             logger.info(
                 "Created virtual environment using %s at %s",
-                safe_short_path(sys.executable),
+                safe_short_path(host_python),
                 self.path,
             )
         else:
             raise VirtualEnvironmentCreateError(
                 "Unable to create a virtual environment using %s at %s\n%s"
-                % (safe_short_path(sys.executable), self.path, compact(output))
+                % (safe_short_path(host_python), self.path, compact(output))
             )
 
     def install_jupyter_kernel(self):
@@ -920,7 +968,11 @@ class VirtualEnvironment(object):
         display_name = '"Python/Mu ({})"'.format(kernel_name)
         logger.info("Installing Jupyter Kernel: %s", kernel_name)
         ok, output = self.run_subprocess(
-            safe_short_path(sys.executable),
+            safe_short_path(
+                _host_python_executable(
+                    frozen=getattr(sys, "frozen", False)
+                )
+            ),
             "-I",
             "-m",
             "ipykernel",

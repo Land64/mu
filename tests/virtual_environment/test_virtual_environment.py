@@ -788,3 +788,49 @@ def test_subprocess_run_invalid_utf8(venv):
         _, output = venv.run_subprocess("")
 
     assert output == expected_output
+
+
+#
+# Host interpreter resolution (frozen / pythonw launches)
+#
+def test_host_python_executable_defaults_to_sys_executable():
+    """Normal source runs use sys.executable unchanged."""
+    assert (
+        mu.virtual_environment._host_python_executable() == sys.executable
+    )
+
+
+def test_host_python_executable_pythonw_prefers_sibling_python(tmp_path):
+    """pythonw launches resolve to the sibling python.exe for subprocesses."""
+    scripts = tmp_path / "Scripts"
+    scripts.mkdir()
+    (scripts / "pythonw.exe").touch()
+    sibling = scripts / "python.exe"
+    sibling.touch()
+    result = mu.virtual_environment._host_python_executable(
+        executable=str(scripts / "pythonw.exe")
+    )
+    assert result == str(sibling)
+
+
+def test_host_python_executable_pythonw_without_sibling_unchanged(tmp_path):
+    pythonw = tmp_path / "pythonw.exe"
+    pythonw.touch()
+    result = mu.virtual_environment._host_python_executable(
+        executable=str(pythonw)
+    )
+    assert result == str(pythonw)
+
+
+def test_host_python_executable_frozen_finds_bundled_python(tmp_path):
+    """A frozen (PyInstaller) exe cannot be its own interpreter; the
+    bundled python38/python.exe next to it must be used instead."""
+    bundled = tmp_path / "python38" / "python.exe"
+    bundled.parent.mkdir()
+    bundled.touch()
+    launcher = tmp_path / "mu.exe"
+    launcher.touch()
+    result = mu.virtual_environment._host_python_executable(
+        executable=str(launcher), frozen=True, frozen_dir=str(tmp_path)
+    )
+    assert result == str(bundled)
